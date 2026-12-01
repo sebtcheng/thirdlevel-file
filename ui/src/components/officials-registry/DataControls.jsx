@@ -2,12 +2,12 @@ import { MagnifyingGlass as FiSearch, CaretRight as FiChevronRight, SquaresFour 
 import { expandAcronym } from '../../utils/officialsUtils';
 import FloatingLabelInput from '../forms/FloatingLabelInput.jsx';
 
-const DataControls = ({ dependentOffices, designationFilter, designations, levelFilter, officeFilter, oicOnly, positionFilter, regionFilter, searchTerm, setActiveTab, setDesignationFilter, setLevelFilter, setOfficeFilter, setOicOnly, setPositionFilter, setRegionFilter, setSearchTerm, setStatusTab, setStrandFilter, setTableFilters, setViewMode, strandFilter, strands, tabPositions, viewMode }) => {
+const DataControls = ({ dependentOffices, designationFilter, designations, levelFilter, officeFilter, positionFilter, regionFilter, searchTerm, setActiveTab, setDesignationFilter, setLevelFilter, setOfficeFilter, setOicOnly, setPositionFilter, setRegionFilter, setSearchTerm, setStatusTab, setStrandFilter, setTableFilters, setViewMode, strandFilter, strands, tabPositions, viewMode }) => {
   return (
     <>
                         <div className="card-surface p-4 mb-6 flex flex-col gap-2.5">
                             {/* TOP ROW: FILTERS */}
-                            <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-2 w-full">
+                            <div className="flex flex-col xl:flex-row items-stretch xl:items-end gap-2 w-full">
                                 {/* DROPDOWNS */}
                                 <div className="grid grid-cols-2 lg:grid-cols-5 xl:flex xl:flex-[4] gap-2">
                                     {/* Level Dropdown */}
@@ -78,18 +78,6 @@ const DataControls = ({ dependentOffices, designationFilter, designations, level
 
                                 {/* BUTTONS */}
                                 <div className="flex items-center gap-2 w-full xl:w-auto">
-                                    {/* OIC Toggle */}
-                                    <button
-                                        onClick={() => setOicOnly(!oicOnly)}
-                                        className={`h-[44px] px-4 flex-1 xl:flex-none rounded-full transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0 border-2 ${oicOnly ? 'bg-brand-800 border-brand-800' : 'bg-brand-50 border-brand-300 hover:bg-sky-100'}`}
-                                        title="Toggle OIC only"
-                                    >
-                                        <span className={`text-[15px] font-black uppercase tracking-widest ${oicOnly ? 'text-white' : 'text-brand-800'}`}>OIC ONLY</span>
-                                        <div className={`w-8 h-4 rounded-full relative transition-colors shrink-0 ${oicOnly ? 'bg-amber-400' : 'bg-slate-300'}`}>
-                                            <div className={`absolute top-[2px] left-[2px] w-3 h-3 rounded-full bg-white shadow-sm transition-transform duration-300 ${oicOnly ? 'translate-x-[16px]' : 'translate-x-0'}`} />
-                                        </div>
-                                    </button>
-
                                     {/* Reset Filters */}
                                     <button
                                         onClick={() => {
@@ -105,7 +93,7 @@ const DataControls = ({ dependentOffices, designationFilter, designations, level
                                             setDesignationFilter('All');
                                             setOicOnly(false);
                                         }}
-                                        className="h-[44px] px-5 flex-1 xl:flex-none bg-transparent text-rose-500 rounded-full border-2 border-rose-200 font-black text-[15px] tracking-widest uppercase hover:bg-rose-50 hover:text-rose-600 transition-colors flex items-center justify-center whitespace-nowrap shrink-0"
+                                        className="h-11 md:h-10 px-5 flex-1 xl:flex-none bg-transparent text-rose-500 rounded-full border-2 border-rose-200 font-black text-[15px] tracking-widest uppercase hover:bg-rose-50 hover:text-rose-600 transition-colors flex items-center justify-center whitespace-nowrap shrink-0"
                                         title="Reset all filters"
                                     >
                                         Reset
@@ -114,10 +102,10 @@ const DataControls = ({ dependentOffices, designationFilter, designations, level
                             </div>
 
                             {/* BOTTOM ROW: SEARCH BAR & VIEW TOGGLES */}
-                            <div className="flex items-center gap-2 w-full">
+                            <div className="flex items-end gap-2 w-full">
                                 <FloatingLabelInput label="Search" icon={<FiSearch size={16} />} className="w-full" type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search by name, position, or office..." />
                                 {/* VIEW TOGGLES */}
-                                <div className="flex items-center gap-2 shrink-0 px-1">
+                                <div className="flex items-center gap-2 shrink-0 px-1 h-11 md:h-10">
                                     <button
                                         onClick={() => setViewMode('table')}
                                         className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${viewMode === 'table' ? 'bg-brand-800 text-white border-b-[3px] border-gold shadow-sm transform -translate-y-[1px]' : 'bg-brand-100 text-brand-800 hover:bg-brand-300'}`}
