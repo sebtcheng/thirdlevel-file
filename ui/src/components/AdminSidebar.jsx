@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { House as FiHome, Users as FiUsers, SignOut as FiLogOut, CaretLeft as FiChevronLeft, CaretRight as FiChevronRight, List as FiMenu, X as FiX, Gear as FiSettings, Medal as FiAward, CheckCircle as FiCheckCircle, SquaresFour as FiGrid, Briefcase as FiBriefcase } from '@phosphor-icons/react';
 import { useAuth } from '../context/AuthContext';
-import newLogo from '../assets/modern_logo.png';
+import newLogo from '../assets/timon_logo.jpg';
 
 const AdminSidebar = ({ isMobileOpen, setIsMobileOpen }) => {
     const navigate = useNavigate();
@@ -76,10 +76,10 @@ const AdminSidebar = ({ isMobileOpen, setIsMobileOpen }) => {
                 <div className={`px-6 mb-12 flex ${sidebarCollapsed ? 'lg:justify-center' : 'justify-start'}`}>
                     <div className="flex items-center gap-4 mb-3">
                         <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-brand-800 font-black text-xl shadow-inner border border-white/5 shrink-0 overflow-hidden">
-                            <img src={newLogo} alt="Logo" className="w-8 h-8 object-contain" />
+                            <img src={newLogo} alt="TIMON Logo" className="w-10 h-10 object-contain" />
                         </div>
                         <div className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${sidebarCollapsed ? 'lg:w-0 lg:opacity-0' : 'w-32 opacity-100'}`}>
-                            <h2 className="text-sm font-black text-white uppercase tracking-tight italic leading-none">InsightED</h2>
+                            <h2 className="text-sm font-black text-white uppercase tracking-tight italic leading-none">TIMON</h2>
                             <p className="text-[10px] text-blue-300 font-bold tracking-widest uppercase mt-1">Admin Workspace</p>
                         </div>
                     </div>

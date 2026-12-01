@@ -7,6 +7,7 @@ import { apiUrl } from '../utils/api';
 import { fetchLookupJson } from '../utils/lookupCache';
 import Swal from 'sweetalert2';
 import FormErrorSummary from '../components/forms/FormErrorSummary.jsx';
+import timonLogo from '../assets/timon_logo.png';
 import {
     ExecutivePositionSection,
     PersonalEmploymentSection,
@@ -548,6 +549,8 @@ const AllVacancies = () => {
                         </div>
 
                         {/* Title Row */}
+                        <div className="flex items-center gap-4 md:gap-6">
+                        <img src={timonLogo} alt="TIMON Logo" className="w-16 h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 object-contain shrink-0 drop-shadow-lg" />
                         <div className="flex flex-col gap-2">
                             <span className="text-[11px] font-black uppercase tracking-[0.25em] text-gold">
                                 Department of Education • TIMON Official Roster
@@ -558,6 +561,7 @@ const AllVacancies = () => {
                             <p className="text-blue-100/80 text-xs md:text-sm font-semibold max-w-2xl leading-relaxed">
                                 Formal application intake portal for Third Level Executive designations (RD, ARD, SDS, ASDS) across Regional and Schools Division leadership positions.
                             </p>
+                        </div>
                         </div>
                     </div>
                 </header>

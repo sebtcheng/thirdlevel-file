@@ -9,6 +9,7 @@ import RetireesModal from '../components/RetireesModal';
 import RegisterPersonnelModal from '../components/RegisterPersonnelModal';
 import ReassignOfficialModal from '../components/ReassignOfficialModal';
 import AnalyticsSection from './MainDashboard/components/AnalyticsSection';
+import StaffingDonutCard from '../components/home/StaffingDonutCard';
 import './MainDashboard/MainDashboard.css';
 import { UserPlus as FiUserPlus, CloudArrowUp as FiUploadCloud, List as FiList, House as FiHome, SignOut as FiLogOut, Medal as FiAward, Clock as FiClock, CaretRight as FiChevronRight, SquaresFour as FiGrid } from '@phosphor-icons/react';
 import { getOfficialRegion, getOfficialLevel, formatPositionTitle } from '../utils/officialsUtils';
@@ -785,6 +786,18 @@ const Home = () => {
     }
   }, [drillPath]);
 
+  // Nationwide Regular / OIC / Vacant totals for the donut (same rule as the bar graph)
+  const staffingCounts = useMemo(() => {
+    const counts = { regular: 0, oic: 0, vacant: 0 };
+    allOfficials.forEach(o => {
+      const status = mapOfficialRecord(o).Employment_Status;
+      if (status === 'Regular') counts.regular++;
+      else if (status === 'OIC') counts.oic++;
+      else if (status === 'Vacant') counts.vacant++;
+    });
+    return counts;
+  }, [allOfficials]);
+
   // Drilldown Aggregations for Bar Graph
   const { groupKey, groups, maxTotal } = useMemo(() => {
     let key = 'Region';
@@ -1001,6 +1014,10 @@ const Home = () => {
                 </div>
               </div>
             </section>
+
+            <div className="mt-4">
+              <StaffingDonutCard counts={staffingCounts} loading={loading} />
+            </div>
 
             <section className="grid-layout">
               <main className="dash-card">

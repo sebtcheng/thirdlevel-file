@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { User as FiUser, Envelope as FiMail, Lock as FiLock, Phone as FiPhone, CheckCircle as FiCheckCircle, ArrowRight as FiArrowRight, ArrowLeft as FiArrowLeft, Shield as FiShield, DeviceMobile as FiSmartphone } from '@phosphor-icons/react';
 import { motion, AnimatePresence } from '../utils/staticElements.jsx';
-import logo from '../assets/modern_logo.png';
+import logo from '../assets/timon_logo.png';
 import PageTransition from '../components/PageTransition';
 import LoadingScreen from '../components/LoadingScreen';
 import { apiUrl } from '../utils/api';
@@ -201,8 +201,8 @@ const Register = () => {
                         {/* HEADER */}
                         <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
                             <div>
-                                <div className="w-16 h-16 bg-white/50 rounded-2xl shadow-inner flex items-center justify-center p-2 mb-6">
-                                    <img src={logo} alt="Logo" className="w-full h-full object-contain" />
+                                <div className="w-16 h-16 flex items-center justify-center p-2 mb-6">
+                                    <img src={logo} alt="TIMON Logo" className="w-full h-full object-contain" />
                                 </div>
                                 <h1 className="page-title text-4xl text-brand-800 tracking-tight leading-none uppercase">
                                     Join <span className="text-brand-700 not-italic">Registry</span>

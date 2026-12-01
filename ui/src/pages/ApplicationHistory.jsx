@@ -8,6 +8,7 @@ import { fetchLookupJson } from '../utils/lookupCache';
 import { EXECUTIVE_POSITIONS } from '../components/all-vacancies/constants';
 import ConfirmDestructiveDialog from '../components/forms/ConfirmDestructiveDialog';
 import { apiUrl } from '../utils/api';
+import timonLogo from '../assets/timon_logo.png';
 
 const positionTitle = (code) => EXECUTIVE_POSITIONS.find(p => p.code === code)?.title || code;
 
@@ -145,6 +146,8 @@ const ApplicationHistory = () => {
                             )}
                         </div>
 
+                        <div className="flex items-center gap-4 md:gap-6">
+                        <img src={timonLogo} alt="TIMON Logo" className="w-16 h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 object-contain shrink-0 drop-shadow-lg" />
                         <div className="flex flex-col gap-2">
                             <span className="text-[11px] font-black uppercase tracking-[0.25em] text-gold">
                                 Department of Education • TIMON Official Roster
@@ -155,6 +158,7 @@ const ApplicationHistory = () => {
                             <p className="text-blue-100/80 text-xs md:text-sm font-semibold max-w-2xl leading-relaxed">
                                 Your past TIMON Applications submissions. Select one to review it, or start a new application when a period is open.
                             </p>
+                        </div>
                         </div>
                     </div>
                 </header>

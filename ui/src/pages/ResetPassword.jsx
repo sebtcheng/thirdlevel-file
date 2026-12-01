@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock as FiLock, Eye as FiEye, EyeSlash as FiEyeOff } from '@phosphor-icons/react';
 import Swal from 'sweetalert2';
 import PageTransition from '../components/PageTransition';
-import logo from '../assets/modern_logo.png';
+import logo from '../assets/timon_logo.jpg';
 import FormErrorSummary from '../components/forms/FormErrorSummary.jsx';
 import FloatingLabelInput from '../components/forms/FloatingLabelInput.jsx';
 import { apiUrl } from '../utils/api';
@@ -64,7 +64,7 @@ const ResetPassword = () => {
             <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
                 <div className="bg-white rounded-lg p-10 max-w-md w-full shadow-2xl relative border border-white/20">
                     <div className="text-center mb-8">
-                        <img src={logo} alt="DepEd Logo" className="w-20 mx-auto mb-6" />
+                        <img src={logo} alt="TIMON Logo" className="w-20 mx-auto mb-6" />
                         <h2 className="text-2xl font-black text-slate-800 tracking-tight uppercase italic">Reset Password</h2>
                         <p className="text-slate-500 text-sm mt-2 font-medium">Enter your new password below.</p>
                     </div>
