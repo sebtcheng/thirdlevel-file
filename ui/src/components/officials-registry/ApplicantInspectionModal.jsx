@@ -4,7 +4,8 @@ import { X as FiX, User as FiUser, Briefcase as FiBriefcase, MapPin as FiMapPin,
 import { apiUrl } from '../../utils/api';
 import Swal from 'sweetalert2';
 import FloatingLabelInput from '../forms/FloatingLabelInput.jsx';
-import { getLocalDocument, openLocalDocument, isLocalBinaryId } from '../../utils/localDocumentStore';
+import DocumentPreviewModal from '../DocumentPreviewModal.jsx';
+import { getLocalDocument, getLocalDocumentPreview, isLocalBinaryId } from '../../utils/localDocumentStore';
 
 const POSITION_TITLES = {
     RD: 'Regional Director (RD)',
@@ -57,6 +58,7 @@ const ApplicantInspectionModal = ({ isOpen, applicationId, onClose, token, onSco
     const [nscMembers, setNscMembers] = useState(INITIAL_NSC_MEMBERS);
     const [activeMemberIndex, setActiveMemberIndex] = useState(0);
     const [savingNSC, setSavingNSC] = useState(false);
+    const [previewDoc, setPreviewDoc] = useState(null);
 
     // Fetch Application Details & relations
     const fetchDetail = useCallback(async () => {
@@ -292,9 +294,16 @@ const ApplicantInspectionModal = ({ isOpen, applicationId, onClose, token, onSco
 
     const handlePreviewDocument = async (doc) => {
         if (isLocalBinaryId(doc.binary_id)) {
-            if (!await openLocalDocument(doc.binary_id)) {
+            const localPreview = await getLocalDocumentPreview(doc.binary_id);
+            if (!localPreview) {
                 Swal.fire('Document Not Uploaded', 'This older attachment was saved only in the applicant’s browser. It must be uploaded again to be available to administrators on other devices.', 'info');
+                return;
             }
+            setPreviewDoc({
+                ...localPreview,
+                title: doc.file_name || doc.doc_type || 'Document Preview',
+                fileName: doc.file_name || localPreview.fileName,
+            });
             return;
         }
         if (!doc.binary_id && !doc.preview_url) {
@@ -302,7 +311,11 @@ const ApplicantInspectionModal = ({ isOpen, applicationId, onClose, token, onSco
             return;
         }
         const url = doc.preview_url ? apiUrl(doc.preview_url) : apiUrl(`/api/binary/${doc.binary_id}`);
-        window.open(url, '_blank', 'noopener,noreferrer');
+        setPreviewDoc({
+            url,
+            title: doc.file_name || doc.doc_type || 'Document Preview',
+            fileName: doc.file_name,
+        });
     };
 
     const handleDownloadDocument = async (doc) => {
@@ -1229,6 +1242,7 @@ const ApplicantInspectionModal = ({ isOpen, applicationId, onClose, token, onSco
                     </div>
                 </motion.div>
             </div>
+            <DocumentPreviewModal preview={previewDoc} onClose={() => setPreviewDoc(null)} />
         </AnimatePresence>
     );
 };

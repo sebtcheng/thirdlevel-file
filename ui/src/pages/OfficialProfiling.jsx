@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from '../utils/staticElements.jsx';
 import { CheckCircle as FiCheckCircle, SpinnerGap as FiLoader, ArrowsClockwise as FiRefreshCw } from '@phosphor-icons/react';
 import { useAuth } from '../context/AuthContext';
 import PageTransition from '../components/PageTransition';
+import DocumentPreviewModal from '../components/DocumentPreviewModal.jsx';
 import html2pdf from 'html2pdf.js';
 import PptxGenJS from 'pptxgenjs';
 import depedLogo from '../assets/DepED-Logo.png';
@@ -28,6 +29,7 @@ const OfficialProfiling = () => {
     const [tab, setTab] = useState('personal');
     const [saving, setSaving] = useState(false);
     const [uploadingDocs, setUploadingDocs] = useState({});
+    const [previewDoc, setPreviewDoc] = useState(null);
     const [saveSuccess, setSaveSuccess] = useState(false);
     const [saved, setSaved] = useState(false);
     const isTlo = user?.role?.toLowerCase() === 'tlo applicant';
@@ -1487,8 +1489,12 @@ const OfficialProfiling = () => {
         }
     };
 
-    const handleViewDocument = (binaryId) => {
-        window.open(apiUrl(`/api/binary/${binaryId}`), '_blank');
+    const handleViewDocument = (binaryId, label = 'Document Preview') => {
+        if (!binaryId) return;
+        setPreviewDoc({
+            url: apiUrl(`/api/binary/${binaryId}`),
+            title: label,
+        });
     };
 
     const handleEditToggle = () => {
@@ -1716,6 +1722,8 @@ const OfficialProfiling = () => {
 
                         {/* Location Unlock Confirmation Modal */}
                         <LocationUnlockModal profile={profile} setIsLocationLocked={setIsLocationLocked} setShowLocationUnlockModal={setShowLocationUnlockModal} showLocationUnlockModal={showLocationUnlockModal} />
+
+                        <DocumentPreviewModal preview={previewDoc} onClose={() => setPreviewDoc(null)} />
 
                         {/* Removed Global Export Modal because it was moved into Summary Tab as an inline popover */}
                     </div>
