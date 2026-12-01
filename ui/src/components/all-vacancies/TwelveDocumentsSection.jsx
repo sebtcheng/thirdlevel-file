@@ -93,6 +93,7 @@ const TwelveDocumentsSection = ({
 
         try {
             const body = new FormData();
+            body.append('doc_type', docConfig.key);
             body.append('file', file);
             const response = await fetch(apiUrl('/api/pooling/documents'), {
                 method: 'POST', headers: { Authorization: `Bearer ${token}` }, body

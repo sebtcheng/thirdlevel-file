@@ -26,8 +26,8 @@ describe('Application document upload', () => {
   it('stores a valid file and returns its binary reference', async () => {
     storeApplicationDocument.mockResolvedValue({ binary_id: '9c9c0a52-0d6a-4a4f-8b57-69f5d33d7d5f', stored_size: 42 });
     const res = response();
-    await uploadApplicationDocument({ file: { size: pdf.length, buffer: pdf, mimetype: 'application/pdf', originalname: 'PDS.pdf' } }, res);
-    expect(storeApplicationDocument).toHaveBeenCalledWith(pdf, 'application/pdf');
+    await uploadApplicationDocument({ user: { uid: 'owner' }, body: { doc_type: 'pds' }, file: { size: pdf.length, buffer: pdf, mimetype: 'application/pdf', originalname: 'PDS.pdf' } }, res);
+    expect(storeApplicationDocument).toHaveBeenCalledWith(pdf, 'application/pdf', { originalName: 'PDS.pdf', owner: 'owner', docType: 'pds' });
     expect(res.status).toHaveBeenCalledWith(201);
     expect(res.json).toHaveBeenCalledWith({ success: true, data: expect.objectContaining({
       binary_id: '9c9c0a52-0d6a-4a4f-8b57-69f5d33d7d5f', file_name: 'PDS.pdf', size_bytes: 42
