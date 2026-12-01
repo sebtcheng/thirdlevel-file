@@ -1,4 +1,13 @@
 import React from 'react';
+import { MantineProvider } from '@mantine/core';
+import { BarChart } from '@mantine/charts';
+
+// Same three groups and colors as the heat map below and the staffing donut.
+const STAFFING_SERIES = [
+  { name: 'regular', label: 'Regular', color: 'var(--color-success-700)' },
+  { name: 'oic', label: 'OIC', color: 'var(--color-gold)' },
+  { name: 'vacant', label: 'Vacant', color: 'var(--color-danger-700)' }
+];
 
 const DrilldownChart = ({
   groupKey,
@@ -18,54 +27,54 @@ const DrilldownChart = ({
   }
 
   if (viewType === 'stacked') {
-    return (
-      <div style={{ display: 'grid', gap: '6px' }}>
-        {groupNames.map((gName) => {
-          const g = groups[gName];
-          const trackW = (g.total / maxTotal) * 100;
-          const regW = (g.regular / g.total) * trackW;
-          const oicW = (g.oic / g.total) * trackW;
-          const vacW = (g.vacant / g.total) * trackW;
+    // Largest groups first; ties keep alphabetical order.
+    const data = groupNames
+      .map((gName) => ({ name: gName, ...groups[gName] }))
+      .sort((a, b) => b.total - a.total);
 
-          return (
-            <div
-              key={gName}
-              className="mdb-bar-row"
-              onClick={() => onRowDrill(gName)}
-              title={`Click to drill down into ${gName}`}
-            >
-              <div className="mdb-bar-row-label">{gName}</div>
-              <div className="mdb-bar-track">
-                {regW > 0 && (
-                  <div
-                    className="mdb-bar-segment"
-                    style={{ width: `${regW}%`, background: 'var(--mdb-green)', color: 'white' }}
-                  >
-                    {regW >= 7 ? g.regular : ''}
-                  </div>
-                )}
-                {oicW > 0 && (
-                  <div
-                    className="mdb-bar-segment"
-                    style={{ width: `${oicW}%`, background: 'var(--mdb-gold)', color: 'var(--mdb-navy)' }}
-                  >
-                    {oicW >= 7 ? g.oic : ''}
-                  </div>
-                )}
-                {vacW > 0 && (
-                  <div
-                    className="mdb-bar-segment"
-                    style={{ width: `${vacW}%`, background: 'var(--mdb-red)', color: 'white' }}
-                  >
-                    {vacW >= 7 ? g.vacant : ''}
-                  </div>
-                )}
-              </div>
-              <div className="mdb-bar-row-total">{g.total}</div>
-            </div>
-          );
-        })}
-      </div>
+    return (
+      <MantineProvider withGlobalClasses={false}>
+        <BarChart
+          h={Math.max(data.length * 40 + 60, 180)}
+          data={data}
+          dataKey="name"
+          type="stacked"
+          orientation="vertical"
+          series={STAFFING_SERIES}
+          withLegend
+          legendProps={{ verticalAlign: 'top', height: 44 }}
+          gridAxis="y"
+          strokeDasharray="0"
+          gridColor="var(--color-muted)"
+          textColor="var(--color-secondary)"
+          maxBarWidth={24}
+          yAxisProps={{ width: 170, interval: 0 }}
+          barProps={(series) => ({
+            stroke: 'var(--color-white)',
+            strokeWidth: 1,
+            // The last segment of each bar carries the row total at the bar's end.
+            ...(series.name === 'vacant' && {
+              label: ({ x, y, width, height, index }) => (
+                <text
+                  x={x + width + 8}
+                  y={y + height / 2}
+                  dominantBaseline="central"
+                  fill="var(--color-heading)"
+                  fontSize={13}
+                  fontWeight={700}
+                >
+                  {data[index]?.total}
+                </text>
+              )
+            })
+          })}
+          barChartProps={{
+            margin: { top: 0, right: 48, bottom: 0, left: 0 },
+            onClick: (state) => { if (state?.activeLabel) onRowDrill(state.activeLabel); },
+            style: { cursor: 'pointer' }
+          }}
+        />
+      </MantineProvider>
     );
   }
 

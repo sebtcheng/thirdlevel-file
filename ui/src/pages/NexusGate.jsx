@@ -9,6 +9,7 @@ import PageTransition from '../components/PageTransition';
 import './NexusGate.css';
 import modernLogo from '../assets/modern_logo.png';
 import depedLogo from '../assets/DepED-Logo.png';
+import timonLogo from '../assets/timon_logo.jpg';
 import buildingBg from '../assets/deped_building_bg.png';
 // import buildingBg from '../assets/deped_building_bg.jpeg';
 
@@ -141,6 +142,10 @@ const NexusGate = () => {
 
                     <div className="nexus-logo-box">
                         <img src={modernLogo} alt="InsightED Logo" className="nexus-logo-img" />
+                    </div>
+
+                    <div className="nexus-logo-box">
+                        <img src={timonLogo} alt="TIMON Logo" className="nexus-logo-img" />
                     </div>
                 </div>
 
