@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-12-01 — Vacancy application documents copied to Azure Blob Storage
+
+- Root cause: `POST /api/pooling/documents` and the legacy restore route stored files only in `unified_binaries` (`storeApplicationDocument` → `upsertBinary`), unlike profiling uploads, which also copy to Azure. A read-only production audit found every other stored file already in the `tlo-main` container; 0 vacancy applications exist yet, so nothing needs backfilling.
+- `storeApplicationDocument` now uploads the original file to Azure as `<owner>/<docType>/…`; the applicant form sends its document key (`cv`, `pds`, `letter_of_intent`, …) as `doc_type`, matching the existing container layout (`application-document` when no type is sent) and saves `azure_blob_url`, skipping the upload when a deduplicated binary is already in Azure. The database copy is still written first and remains the primary read source; an Azure failure is logged and the upload still succeeds.
+- Rollback: revert `documentRepository.js` and the two call sites in `documentUpload.js`; no schema change.
+
 ## 2026-11-12 — CI verification survives a database-less runner
 
 - Root cause of the failing "Fast Verification" job (red on every run since 2026-11-09): the workflow has no PostgreSQL, and `pooling.test.js` is an integration suite that issues real queries, so every request returned 500 (`connect ECONNREFUSED 127.0.0.1:5432`).

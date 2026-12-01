@@ -40,7 +40,11 @@ export const uploadApplicationDocument = async (req, res) => {
     return res.status(400).json({ success: false, error: 'A non-empty document is required.' });
   }
   try {
-    const stored = await storeApplicationDocument(req.file.buffer, req.file.mimetype);
+    const stored = await storeApplicationDocument(req.file.buffer, req.file.mimetype, {
+      originalName: req.file.originalname,
+      owner: req.user?.uid || req.user?.TLOid || req.user?.id,
+      docType: req.body?.doc_type
+    });
     res.status(201).json({ success: true, data: storedResponse(req.file, stored) });
   } catch (_err) {
     res.status(500).json({ success: false, error: 'Could not store the document. Please try again.' });
@@ -67,7 +71,11 @@ export const restoreApplicationDocument = async (req, res) => {
     return res.status(400).json({ success: false, error: 'A non-empty document is required.' });
   }
   try {
-    const stored = await storeApplicationDocument(req.file.buffer, req.file.mimetype);
+    const stored = await storeApplicationDocument(req.file.buffer, req.file.mimetype, {
+      originalName: req.file.originalname,
+      owner: candidateId,
+      docType
+    });
     const result = await relinkApplicationDocument(candidateId, id, docType, storedResponse(req.file, stored));
     if (!result.found) {
       return res.status(404).json({ success: false, error: 'Application not found.' });
