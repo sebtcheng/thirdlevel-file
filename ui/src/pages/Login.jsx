@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Envelope as FiMail, Lock as FiLock, Eye as FiEye, EyeSlash as FiEyeOff, ArrowRight as FiArrowRight, ArrowLeft as FiArrowLeft, WarningCircle as FiAlertCircle, DeviceMobile as FiSmartphone, Key as FiKey, X as FiX } from '@phosphor-icons/react';
 import { motion, AnimatePresence } from '../utils/staticElements.jsx';
-import logo from '../assets/modern_logo.png';
+import logo from '../assets/timon_logo.png';
 import PageTransition from '../components/PageTransition';
 import LoadingScreen from '../components/LoadingScreen';
 import PinLogin from '../components/PinLogin';
@@ -273,10 +273,10 @@ const Login = () => {
 
                         {/* HEADER */}
                         <div className="text-center mb-8">
-                            <div className="relative w-24 h-24 mx-auto mb-4 bg-white/50 rounded-2xl shadow-inner flex items-center justify-center p-2">
-                                <img src={logo} alt="InsightED Logo" className="w-full h-full object-contain drop-shadow-sm" />
+                            <div className="relative w-24 h-24 mx-auto mb-4 flex items-center justify-center p-2">
+                                <img src={logo} alt="TIMON Logo" className="w-full h-full object-contain drop-shadow-sm" />
                             </div>
-                            <h1 className="page-title text-3xl text-brand-800 tracking-tight">InsightED</h1>
+                            <h1 className="page-title text-3xl text-brand-800 tracking-tight">TIMON</h1>
                             <p className="text-slate-500 text-sm mt-2 font-medium italic">Recruitment Hub</p>
                         </div>
 

@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from '../../utils/staticElements.jsx';
-import { User as FiUser, CheckCircle as FiCheckCircle, Lock as FiLock, ArrowRight as FiArrowRight, X as FiX } from '@phosphor-icons/react';
+import { CheckCircle as FiCheckCircle, Lock as FiLock, ArrowRight as FiArrowRight, X as FiX } from '@phosphor-icons/react';
+import timonLogo from '../../assets/timon_logo.png';
 import { TABS } from './constants';
 
 const MobileDrawer = ({ completeness, dataSource, isMobileMenuOpen, isTabCompleted, setIsMobileMenuOpen, setTab, tab }) => {
@@ -27,11 +28,9 @@ const MobileDrawer = ({ completeness, dataSource, isMobileMenuOpen, isTabComplet
                                 {/* Header */}
                                 <div className="px-5 pt-5 pb-4 border-b-2 border-slate-100 flex items-center justify-between">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 bg-brand-800/10 rounded-xl flex items-center justify-center text-brand-800">
-                                            <FiUser size={20} />
-                                        </div>
+                                        <img src={timonLogo} alt="TIMON Logo" className="w-10 h-10 object-contain shrink-0" />
                                         <div>
-                                            <p className="text-[16px] font-black text-brand-800 leading-tight">Talent Portal</p>
+                                            <p className="text-[16px] font-black text-brand-800 leading-tight">TIMON</p>
                                             <p className="text-[13px] font-medium text-slate-400">Applicant Workspace</p>
                                         </div>
                                     </div>
