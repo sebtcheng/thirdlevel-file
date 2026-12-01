@@ -3,7 +3,8 @@ import { FileText as FiFileText, CloudArrowUp as FiUploadCloud, Check as FiCheck
 import Swal from 'sweetalert2';
 import { REQUIRED_DOCUMENTS, isDocumentComplete, isPdfAttachment, isWordAttachment } from './constants';
 import { apiUrl } from '../../utils/api';
-import { deleteLocalDocument, getLocalDocument, openLocalDocument, isLocalBinaryId } from '../../utils/localDocumentStore';
+import { deleteLocalDocument, getLocalDocument, getLocalDocumentPreview, isLocalBinaryId } from '../../utils/localDocumentStore';
+import DocumentPreviewModal from '../DocumentPreviewModal.jsx';
 import { useAuth } from '../../context/AuthContext';
 
 // Stored files have a UUID binary id; the viewer link is only shown for those.
@@ -26,6 +27,7 @@ const TwelveDocumentsSection = ({
     const { token } = useAuth();
     const [restoringDoc, setRestoringDoc] = React.useState({});
     const [restoringAll, setRestoringAll] = React.useState(false);
+    const [previewDoc, setPreviewDoc] = React.useState(null);
     const handleFileChange = async (docConfig, file) => {
         if (!file) return;
 
@@ -163,16 +165,22 @@ const TwelveDocumentsSection = ({
         }
     };
 
-    const handleViewLocal = async (binaryId) => {
-        const opened = await openLocalDocument(binaryId);
-        if (!opened) {
+    const handleViewLocal = async (attached, docLabel) => {
+        const localPreview = await getLocalDocumentPreview(attached.binary_id);
+        if (!localPreview) {
             Swal.fire({
                 icon: 'info',
                 title: 'File Not Available',
                 text: 'This document is not stored on this device or browser, so it cannot be opened here.',
                 confirmButtonColor: 'var(--color-brand-800)'
             });
+            return;
         }
+        setPreviewDoc({
+            ...localPreview,
+            title: docLabel || attached.file_name || 'Document Preview',
+            fileName: attached.file_name || localPreview.fileName,
+        });
     };
 
     const handleRemove = (docKey, targetBinaryId = null) => {
@@ -481,8 +489,8 @@ const TwelveDocumentsSection = ({
                                             {isLocalBinaryId(attached.binary_id) && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => handleViewLocal(attached.binary_id)}
-                                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all"
+                                                    onClick={() => handleViewLocal(attached, doc.label)}
+                                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
                                                     title="View document (stored in this browser)"
                                                 >
                                                     <FiExternalLink size={13} />
@@ -500,15 +508,18 @@ const TwelveDocumentsSection = ({
                                                 </button>
                                             )}
                                             {attached.binary_id && !isLocalBinaryId(attached.binary_id) && (!readOnly || UUID_RE.test(attached.binary_id)) && (
-                                                <a
-                                                    href={apiUrl(`/api/binary/${attached.binary_id}`)}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all"
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPreviewDoc({
+                                                        url: apiUrl(`/api/binary/${attached.binary_id}`),
+                                                        title: doc.label || attached.file_name || 'Document Preview',
+                                                        fileName: attached.file_name,
+                                                    })}
+                                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
                                                     title={readOnly ? 'View / download document' : 'View Document'}
                                                 >
                                                     <FiExternalLink size={13} />
-                                                </a>
+                                                </button>
                                             )}
                                             {!readOnly && (
                                                 <button
@@ -571,6 +582,7 @@ const TwelveDocumentsSection = ({
                     );
                 })}
             </div>
+            <DocumentPreviewModal preview={previewDoc} onClose={() => setPreviewDoc(null)} />
         </div>
     );
 };

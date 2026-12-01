@@ -37,6 +37,23 @@ export const saveLocalDocument = (id, file) => run('readwrite', (s) => s.put(fil
 export const getLocalDocument = (id) => run('readonly', (s) => s.get(id));
 export const deleteLocalDocument = (id) => run('readwrite', (s) => s.delete(id));
 
+// Creates an object URL for in-window preview of a locally stored file. Returns null when unavailable.
+export async function getLocalDocumentPreview(id) {
+    try {
+        const file = await getLocalDocument(id);
+        if (!file) return null;
+        const url = URL.createObjectURL(file);
+        return {
+            url,
+            mimeType: file.type || '',
+            fileName: file.name || '',
+            revoke: () => URL.revokeObjectURL(url),
+        };
+    } catch {
+        return null;
+    }
+}
+
 // Opens a stored file in a new tab. Returns false when it is not on this device.
 export async function openLocalDocument(id) {
     try {
