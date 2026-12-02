@@ -7,7 +7,7 @@ import { uploadToAzure } from '../../utils/azureBlobService.js';
 import {
   cloneChildTablesOnApproval
 } from './tloProfileService.js';
-import { sendOfficialApprovalEmail, sendOfficialRejectionEmail } from '../../services/emailService.js';
+import { sendOfficialRejectionEmail } from '../../services/emailService.js';
 import { ensureOicColumn, THIRD_LEVEL_POSITIONS, displayPositionTitle, cleanDesignationOrPosition, STANDARD_DESIGNATIONS } from '../../utils/officialRules.js';
 
 export const getPositions = async (req, res) => {
@@ -338,27 +338,16 @@ export const processApplication = async (req, res) => {
 
     await client.query('COMMIT');
 
-    // Email notification dispatch
-    if (applicantData && applicantData.email) {
-      if (action === 'approve') {
-        sendOfficialApprovalEmail({
-          email: applicantData.email,
-          firstName: applicantData.first_name,
-          lastName: applicantData.last_name,
-          positionTitle: applicantData.position_title,
-          office: applicantData.office,
-          tloId: applicantData.target_TLOid || app_TLOid
-        }).catch(err => console.error('[processApplication] Approval email error:', err));
-      } else if (action === 'reject') {
-        sendOfficialRejectionEmail({
-          email: applicantData.email,
-          firstName: applicantData.first_name,
-          lastName: applicantData.last_name,
-          positionTitle: applicantData.position_title,
-          office: applicantData.office,
-          reason: denial_reason
-        }).catch(err => console.error('[processApplication] Rejection email error:', err));
-      }
+    // Email notification dispatch (rejections only; approvals no longer send an email)
+    if (applicantData && applicantData.email && action === 'reject') {
+      sendOfficialRejectionEmail({
+        email: applicantData.email,
+        firstName: applicantData.first_name,
+        lastName: applicantData.last_name,
+        positionTitle: applicantData.position_title,
+        office: applicantData.office,
+        reason: denial_reason
+      }).catch(err => console.error('[processApplication] Rejection email error:', err));
     }
 
     res.json({ success: true });
@@ -429,27 +418,16 @@ export const processRegistration = async (req, res) => {
 
     await client.query('COMMIT');
 
-    // Email notification dispatch
-    if (targetOfficial && targetOfficial.email) {
-      if (action === 'approve') {
-        sendOfficialApprovalEmail({
-          email: targetOfficial.email,
-          firstName: targetOfficial.first_name,
-          lastName: targetOfficial.last_name,
-          positionTitle: targetOfficial.position_title,
-          office: targetOfficial.office,
-          tloId: TLOid
-        }).catch(err => console.error('[processRegistration] Approval email error:', err));
-      } else if (action === 'reject') {
-        sendOfficialRejectionEmail({
-          email: targetOfficial.email,
-          firstName: targetOfficial.first_name,
-          lastName: targetOfficial.last_name,
-          positionTitle: targetOfficial.position_title,
-          office: targetOfficial.office,
-          reason: denial_reason || 'Registration rejected by Central Office Administrator.'
-        }).catch(err => console.error('[processRegistration] Rejection email error:', err));
-      }
+    // Email notification dispatch (rejections only; approvals no longer send an email)
+    if (targetOfficial && targetOfficial.email && action === 'reject') {
+      sendOfficialRejectionEmail({
+        email: targetOfficial.email,
+        firstName: targetOfficial.first_name,
+        lastName: targetOfficial.last_name,
+        positionTitle: targetOfficial.position_title,
+        office: targetOfficial.office,
+        reason: denial_reason || 'Registration rejected by Central Office Administrator.'
+      }).catch(err => console.error('[processRegistration] Rejection email error:', err));
     }
 
     res.json({ success: true });
