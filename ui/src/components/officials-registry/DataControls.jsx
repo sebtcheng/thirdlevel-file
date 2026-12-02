@@ -2,7 +2,7 @@ import { MagnifyingGlass as FiSearch, CaretRight as FiChevronRight, SquaresFour 
 import { expandAcronym } from '../../utils/officialsUtils';
 import FloatingLabelInput from '../forms/FloatingLabelInput.jsx';
 
-const DataControls = ({ dependentOffices, designationFilter, designations, levelFilter, officeFilter, positionFilter, regionFilter, searchTerm, setActiveTab, setDesignationFilter, setLevelFilter, setOfficeFilter, setOicOnly, setPositionFilter, setRegionFilter, setSearchTerm, setStatusTab, setStrandFilter, setTableFilters, setViewMode, strandFilter, strands, tabPositions, viewMode }) => {
+const DataControls = ({ dependentOffices, designationFilter, designations, levelFilter, officeFilter, positionFilter, regionFilter, searchTerm, setActiveTab, setDesignationFilter, setLevelFilter, setOfficeFilter, setOicOnly, setPositionFilter, setRegionFilter, setSearchTerm, setStrandFilter, setTableFilters, setViewMode, strandFilter, strands, tabPositions, viewMode }) => {
   return (
     <>
                         <div className="card-surface p-4 mb-6 flex flex-col gap-2.5">
@@ -83,7 +83,6 @@ const DataControls = ({ dependentOffices, designationFilter, designations, level
                                         onClick={() => {
                                             setSearchTerm('');
                                             setTableFilters({});
-                                            setStatusTab('All');
                                             setActiveTab('All');
                                             setLevelFilter('All');
                                             setRegionFilter('All');

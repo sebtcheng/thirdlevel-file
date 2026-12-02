@@ -109,7 +109,6 @@ const OfficialsRegistry = () => {
 
     const [officials, setOfficials] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [searchTerm, setSearchTerm] = useState('');
     const [isAddingPersonnel, setIsAddingPersonnel] = useState(false);
     
     const [statusTab, setStatusTab] = useState(() => {
@@ -126,6 +125,13 @@ const OfficialsRegistry = () => {
             setStatusTab('All');
         }
     }, [location.search]);
+
+    // Each view (Active Registry, Pending Approvals, Rejected, Applications) keeps its own search
+    // term: switching views via the URL tabs keeps this component mounted, so a single shared term
+    // used to carry over and silently filter the other view's list.
+    const [searchTerms, setSearchTerms] = useState({});
+    const searchTerm = searchTerms[statusTab] ?? '';
+    const setSearchTerm = (value) => setSearchTerms(prev => ({ ...prev, [statusTab]: value }));
 
     const [activeTab, setActiveTab] = useState('All');
     const [levelFilter, setLevelFilter] = useState('All');
@@ -1270,7 +1276,7 @@ const OfficialsRegistry = () => {
                         ) : (
                             <>
                                 {/* UNIFIED DATA CONTROLS TAB */}
-                                <DataControls dependentOffices={dependentOffices} designationFilter={designationFilter} designations={designations} levelFilter={levelFilter} officeFilter={officeFilter} oicOnly={oicOnly} positionFilter={positionFilter} regionFilter={regionFilter} searchTerm={searchTerm} setActiveTab={setActiveTab} setDesignationFilter={setDesignationFilter} setLevelFilter={setLevelFilter} setOfficeFilter={setOfficeFilter} setOicOnly={setOicOnly} setPositionFilter={setPositionFilter} setRegionFilter={setRegionFilter} setSearchTerm={setSearchTerm} setStatusTab={setStatusTab} setStrandFilter={setStrandFilter} setTableFilters={setTableFilters} setViewMode={setViewMode} strandFilter={strandFilter} strands={strands} tabPositions={tabPositions} viewMode={viewMode} />
+                                <DataControls dependentOffices={dependentOffices} designationFilter={designationFilter} designations={designations} levelFilter={levelFilter} officeFilter={officeFilter} oicOnly={oicOnly} positionFilter={positionFilter} regionFilter={regionFilter} searchTerm={searchTerm} setActiveTab={setActiveTab} setDesignationFilter={setDesignationFilter} setLevelFilter={setLevelFilter} setOfficeFilter={setOfficeFilter} setOicOnly={setOicOnly} setPositionFilter={setPositionFilter} setRegionFilter={setRegionFilter} setSearchTerm={setSearchTerm} setStrandFilter={setStrandFilter} setTableFilters={setTableFilters} setViewMode={setViewMode} strandFilter={strandFilter} strands={strands} tabPositions={tabPositions} viewMode={viewMode} />
 
                                 {/* STATS CARDS */}
                                 <StatsCards activeTab={activeTab} kpiCounts={kpiCounts} setActiveTab={setActiveTab} setLevelFilter={setLevelFilter} setOfficeFilter={setOfficeFilter} setPositionFilter={setPositionFilter} setRegionFilter={setRegionFilter} setStatusTab={setStatusTab} setStrandFilter={setStrandFilter} statusTab={statusTab} />
