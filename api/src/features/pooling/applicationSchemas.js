@@ -1,7 +1,10 @@
 import { z } from 'zod/v4';
 import { applicationInsertSchema } from '../../db/zod.js';
+import { isValidPersonName, personNameMessage } from '../../utils/personName.js';
 
-const upperCase = (label) => z.string().refine((v) => v === v.toUpperCase(), { error: `${label} must be in ALL CAPS` });
+const upperCase = (label) => z.string()
+  .refine((v) => v === v.toUpperCase(), { error: `${label} must be in ALL CAPS` })
+  .refine(isValidPersonName, { error: personNameMessage(label) });
 
 // Names on the application record (drizzle-zod insert schema, tightened to ALL CAPS).
 export const applicationNamesSchema = applicationInsertSchema
