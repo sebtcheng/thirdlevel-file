@@ -20,4 +20,23 @@ describe('application ALL CAPS name validation', () => {
     expect(r.ok).toBe(false);
     expect(r.error).toMatch(/ALL CAPS/);
   });
+
+  it('rejects digits and symbols in names', () => {
+    expect(validateUpperCaseNames({ first_name: 'JUAN2', last_name: 'DELA CRUZ' }).ok).toBe(false);
+    expect(validateUpperCaseNames({ first_name: 'JUAN', last_name: 'DELA CRUZ@' }).ok).toBe(false);
+    const r = validateUpperCaseNames({
+      questionnaire_responses: { personal_employment: { surname: 'DELA CRUZ', first_name: 'JUAN', middle_name: 'SANTOS#' } },
+    });
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/letters, spaces, hyphens, apostrophes or periods only/);
+  });
+
+  it('accepts the punctuation, accents and blank middle names real names use', () => {
+    const body = {
+      first_name: 'MA. THERESA',
+      last_name: "O'BRIEN-SANTOS",
+      questionnaire_responses: { personal_employment: { surname: 'PEÑA', first_name: 'JOSE MARIA', middle_name: '' } },
+    };
+    expect(validateUpperCaseNames(body).ok).toBe(true);
+  });
 });

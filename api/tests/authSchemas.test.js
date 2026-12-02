@@ -28,4 +28,14 @@ describe('auth Zod schemas', () => {
     expect(tloPositionSelectSchema.shape).toHaveProperty('positionTitle');
     expect(tloUserInsertSchema.shape).toHaveProperty('email');
   });
+
+  it('rejects digits and symbols in registration names', () => {
+    expect(registerBodySchema.safeParse({ email: 'a@b.co', password: 'x', firstName: 'JUAN2', lastName: 'CRUZ' }).success).toBe(false);
+    expect(registerBodySchema.safeParse({ email: 'a@b.co', password: 'x', firstName: 'JUAN', lastName: 'CRUZ@' }).success).toBe(false);
+  });
+
+  it('accepts real name punctuation and keeps optional names optional', () => {
+    expect(registerBodySchema.safeParse({ email: 'a@b.co', password: 'x', firstName: 'MA. THERESA', lastName: "O'BRIEN-SANTOS" }).success).toBe(true);
+    expect(registerBodySchema.safeParse({ email: 'a@b.co', password: 'x' }).success).toBe(true);
+  });
 });

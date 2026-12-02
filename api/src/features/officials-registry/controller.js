@@ -1,6 +1,7 @@
 import fs from 'fs';
 import pool from '../../config/db.js';
 import * as officialsRepository from './repositories/officialsRepository.js';
+import { personnelNamesSchema } from './personnelSchemas.js';
 import { ensureOicColumn, getPositionTitleVariants, THIRD_LEVEL_POSITIONS, displayPositionTitle, getOptionalColumnExpression } from '../../utils/officialRules.js';
 import { executeReassignment, processScheduledVacancies } from '../official-profiling/index.js';
 
@@ -478,6 +479,9 @@ export const createUnassignedPersonnel = async (req, res) => {
   const { first_name, last_name, email, employee_number } = req.body;
   if (!email || !first_name || !last_name) return res.json({ success: false, error: 'Missing required fields' });
 
+  const names = personnelNamesSchema.safeParse(req.body ?? {});
+  if (!names.success) return res.json({ success: false, error: names.error.issues[0].message });
+
   const client = await pool.connect();
   try {
     const masterCheck = await client.query('SELECT 1 FROM third_level_official_masterlist WHERE LOWER(email) = LOWER($1)', [email]);
@@ -549,6 +553,9 @@ export const registerPersonnel = async (req, res) => {
   } = req.body;
 
   if (!email || !first_name || !last_name) return res.json({ success: false, error: 'Missing required fields' });
+
+  const names = personnelNamesSchema.safeParse(req.body ?? {});
+  if (!names.success) return res.json({ success: false, error: names.error.issues[0].message });
 
   const client = await pool.connect();
   try {

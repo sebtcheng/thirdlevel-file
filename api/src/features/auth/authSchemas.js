@@ -1,4 +1,5 @@
 import { z } from 'zod/v4';
+import { personNameSchema } from '../../utils/personName.js';
 
 const email = z.string({ error: 'Email required' }).trim().min(1, 'Email required').max(254, 'Invalid email format').regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Invalid email format');
 
@@ -13,8 +14,8 @@ export const emailCheckQuerySchema = z.object({
 export const registerBodySchema = z.object({
   email,
   password: z.string({ error: 'Email and Password are required' }).min(1, 'Email and Password are required'),
-  firstName: z.string().nullish(),
-  lastName: z.string().nullish(),
+  firstName: personNameSchema('First name').nullish(),
+  lastName: personNameSchema('Last name').nullish(),
   contactNumber: z.union([z.string(), z.number()]).nullish(),
   role: z.string().nullish(),
   assigned_region: z.string().nullish(),

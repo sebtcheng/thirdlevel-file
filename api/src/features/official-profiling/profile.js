@@ -9,6 +9,20 @@ import {
   resolveSourceTable
 } from './tloProfileService.js';
 import { ensureOicColumn, sanitizeOicPosition, cleanDesignationOrPosition, displayPositionTitle } from '../../utils/officialRules.js';
+import { personNameSchema } from '../../utils/personName.js';
+
+// Name fields edited on the profile form; digits and symbols are rejected by personNameSchema.
+const PROFILE_NAME_FIELDS = [['first_name', 'First name'], ['middle_name', 'Middle name'], ['last_name', 'Last name']];
+
+const validateProfileNames = (body = {}) => {
+  for (const [field, label] of PROFILE_NAME_FIELDS) {
+    const value = body[field];
+    if (value === undefined || value === null) continue;
+    const parsed = personNameSchema(label).safeParse(value);
+    if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  }
+  return { ok: true };
+};
 
 export const initializeProfile = async (req, res) => {
   const { email, first_name, last_name } = req.body;
@@ -288,6 +302,8 @@ export const getProfile = async (req, res) => {
 
 export const updateProfile = async (req, res) => {
   const { TLOid } = req.params;
+  const names = validateProfileNames(req.body);
+  if (!names.ok) return res.status(400).json({ success: false, error: names.error });
   const isMasterlist = !TLOid.startsWith('APP-') && !(TLOid.startsWith('TLO-') && TLOid.split('-').length > 2);
   const client = await pool.connect();
   try {
