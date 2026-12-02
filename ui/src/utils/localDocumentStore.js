@@ -53,17 +53,3 @@ export async function getLocalDocumentPreview(id) {
         return null;
     }
 }
-
-// Opens a stored file in a new tab. Returns false when it is not on this device.
-export async function openLocalDocument(id) {
-    try {
-        const file = await getLocalDocument(id);
-        if (!file) return false;
-        const url = URL.createObjectURL(file);
-        window.open(url, '_blank', 'noopener');
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-        return true;
-    } catch {
-        return false;
-    }
-}
