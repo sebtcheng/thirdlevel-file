@@ -13,7 +13,6 @@ import StaffingDonutCard from '../components/home/StaffingDonutCard';
 import './MainDashboard/MainDashboard.css';
 import { UserPlus as FiUserPlus, CloudArrowUp as FiUploadCloud, List as FiList, House as FiHome, SignOut as FiLogOut, Medal as FiAward, Clock as FiClock, CaretRight as FiChevronRight, SquaresFour as FiGrid } from '@phosphor-icons/react';
 import { getOfficialRegion, getOfficialLevel, formatPositionTitle } from '../utils/officialsUtils';
-import PageHeaderCard from '../components/PageHeaderCard.jsx';
 import AdminLayout from '../components/layout/AdminLayout.jsx';
 
 // Text cleaning engine from MainDashboard
@@ -831,18 +830,9 @@ const Home = () => {
 
   return (
     <PageTransition>
-      <AdminLayout>
+      <AdminLayout pageTitle="Executive Dashboard" pageSubtitle="InsightED Top-Level Metrics">
         
         <div className="flex-1 flex flex-col min-w-0 relative">
-          {/* TOP NAVIGATION BAR */}
-          <PageHeaderCard title="Executive Dashboard" subtitle="InsightED Top-Level Metrics">
-<div className="flex items-center gap-6">
-              <div className="hidden md:flex flex-col items-end">
-                <span className="text-[15px] font-medium text-heading leading-tight">{user?.first_name} {user?.last_name}</span>
-                <span className="text-[13px] text-secondary">{user?.role}</span>
-              </div>
-            </div>
-</PageHeaderCard>
           <style>{`
           .dashboard-wrap { padding:16px 32px 28px; }
           @media(max-width:767px){ .dashboard-wrap { padding:16px; } }
@@ -850,17 +840,21 @@ const Home = () => {
           .hero small { color:var(--color-gold); font-weight:600; letter-spacing:.16em; text-transform:uppercase; }
           .hero h1 { margin:10px 0 8px; font-family:var(--font-title); font-size:32px; line-height:1.25; font-weight:700; }
           .kpis { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; }
-          .kpi { position:relative; display:flex; flex-direction:column; background:var(--card-bg); border:var(--card-border); border-radius:var(--card-radius); padding:18px; transition:border-color 0.2s; }
+          .kpi { position:relative; display:flex; flex-direction:column; background:var(--card-bg); border:var(--card-border); border-radius:var(--card-radius); box-shadow:var(--card-shadow); padding:0; transition:border-color 0.2s, box-shadow 0.2s; }
           .kpi:hover { border-color:var(--color-brand-300); }
           .kpi.active-filter { background:var(--color-brand-50); outline: 3px solid var(--color-brand-300); outline-offset: -2px; }
-          .kpi p { order:1; margin:0; color:var(--color-heading); font-family:var(--font-ui); font-size:15px; font-weight:600; }
-          .kpi h2 { order:3; margin:12px 0 0; font-family:var(--font-data); font-size:32px; line-height:1.25; font-weight:700; color:var(--color-brand-800); }
-          .kpi > div:not(.kpi-subheader):not(.kpi-tooltip) { order:3; margin-top:12px; }
-          .kpi > div:not(.kpi-subheader):not(.kpi-tooltip) h2 { margin:0; }
-          .kpi > div:not(.kpi-subheader):not(.kpi-tooltip) { display:flex; align-items:center; gap:12px; }
-          .kpi > div:not(.kpi-subheader):not(.kpi-tooltip) h2 { order:1; }
-          .kpi > div:not(.kpi-subheader):not(.kpi-tooltip) span { order:2; }
-          .kpi .kpi-subheader { order:2; margin-top:2px; font-family:var(--font-body); font-size:13px; line-height:1.45; font-weight:400; color:var(--color-secondary); display:block; }
+          .kpi-band { padding:10px 16px; border-radius:calc(var(--card-radius) - 1px) calc(var(--card-radius) - 1px) 0 0; color:white; background:var(--color-brand-800); }
+          .kpi.amber .kpi-band { background:var(--color-brand-600); }
+          .kpi.purple .kpi-band { background:var(--color-warning-700); }
+          .kpi.red .kpi-band { background:var(--color-danger-700); }
+          .kpi.blue .kpi-band { background:var(--color-brand-800); }
+          .kpi-band p { margin:0; color:white; font-family:var(--font-ui); font-size:15px; line-height:1.35; font-weight:700; }
+          .kpi-body { padding:14px 16px; display:flex; flex-direction:column; gap:2px; }
+          .kpi h2 { margin:0; font-family:var(--font-ui); font-size:28px; line-height:1.15; font-weight:800; color:var(--color-brand-800); font-variant-numeric:tabular-nums; }
+          .kpi.amber h2 { color:var(--color-brand-600); }
+          .kpi.purple h2 { color:var(--color-warning-700); }
+          .kpi.red h2 { color:var(--color-danger-700); }
+          .kpi .kpi-subheader { margin:0; font-family:var(--font-body); font-style:italic; font-size:12.5px; line-height:1.4; font-weight:400; color:var(--color-secondary); display:block; }
           .kpi-tooltip { position:absolute; right:0; top:100%; margin-top:8px; width:280px; background:rgb(var(--rgb-white)/0.95); backdrop-filter:blur(8px); border:1px solid var(--color-muted); border-radius:var(--radius-md); box-shadow:var(--shadow-lg); padding:16px; opacity:0; pointer-events:none; transition:all 0.2s; z-index:60; max-height:400px; overflow-y:auto; }
           .kpi:first-child .kpi-tooltip { right:auto; left:0; }
           .kpi-tooltip::-webkit-scrollbar { width: 4px; }
@@ -874,8 +868,8 @@ const Home = () => {
           .grid-layout { display:grid; grid-template-columns:1.2fr 1fr 280px; gap:16px; margin-top:16px; }
           .dash-card { background:var(--card-bg); border:var(--card-border); box-shadow:var(--card-shadow); border-radius:var(--card-radius); overflow:hidden; display:flex; flex-direction:column; }
           .dash-head { padding:18px 20px; border-bottom:1px solid var(--color-muted); }
-          .dash-head h3 { margin:0; color:var(--color-brand-800); font-family:var(--font-ui); font-size:20px; font-weight:600; }
-          .dash-head p { margin:4px 0 0; color:var(--color-secondary); font-size:0.875rem; }
+          .dash-head h3 { margin:0; color:var(--color-brand-800); font-family:var(--font-ui); font-size:18px; font-weight:700; }
+          .dash-head p { margin:4px 0 0; color:var(--color-secondary); font-family:var(--font-body); font-style:italic; font-size:13px; }
           .chips { padding:14px 20px; border-bottom:1px solid var(--color-muted); display:flex; gap:8px; flex-wrap:wrap; }
           .chip { background:var(--color-brand-100); color:var(--color-brand-700); border-radius:var(--radius-md); padding:8px 12px; font-size:12px; font-weight:600; }
           .queue-row { display:grid; grid-template-columns:1fr auto; gap:12px; padding:16px 20px; border-bottom:1px solid var(--color-brand-50); align-items:center; cursor:pointer; transition:background 0.2s; }
@@ -918,9 +912,11 @@ const Home = () => {
           <div className="dashboard-wrap">
             <section className="kpis">
               <div className={`kpi ${activeQueueFilter === 'thirdLevel' ? 'active-filter' : ''}`} onClick={() => toggleFilter('thirdLevel')} style={{ cursor: 'pointer', outlineColor: 'var(--color-brand-300)' }}>
-                <p>Total Third Level Officials</p>
-                <h2>{loading ? '-' : thirdLevelCount}</h2>
-                <div className="kpi-subheader">Active assigned personnel</div>
+                <div className="kpi-band"><p>Total Third Level Officials</p></div>
+                <div className="kpi-body">
+                  <h2>{loading ? '-' : thirdLevelCount}</h2>
+                  <div className="kpi-subheader">Active assigned personnel</div>
+                </div>
                 <div className="kpi-tooltip" onClick={e => e.stopPropagation()}>
                   <h4>Position Breakdown</h4>
                   {Object.keys(thirdLevelBreakdown).length > 0 ? Object.entries(thirdLevelBreakdown).map(([position, count], idx) => (
@@ -936,12 +932,14 @@ const Home = () => {
                 </div>
               </div>
               <div className={`kpi amber ${activeQueueFilter === 'incomplete' ? 'active-filter' : ''}`} onClick={() => toggleFilter('incomplete')} style={{ cursor: 'pointer' }}>
-                <p>Complete Profiles</p>
-                <div className="flex items-center gap-3 mt-2">
-                  <h2 className="!mt-0">{loading ? '-' : (officials.length - incompleteProfiles)}</h2>
-                  <span className="text-rose-500 text-[10px] font-black uppercase tracking-widest bg-rose-50 px-2 py-1 rounded-md border border-rose-100">-{incompleteProfiles} Deficit</span>
+                <div className="kpi-band"><p>Complete Profiles</p></div>
+                <div className="kpi-body">
+                  <div className="flex items-center gap-3">
+                    <h2>{loading ? '-' : (officials.length - incompleteProfiles)}</h2>
+                    <span className="text-rose-500 text-[10px] font-black uppercase tracking-widest bg-rose-50 px-2 py-1 rounded-md border border-rose-100">-{incompleteProfiles} Deficit</span>
+                  </div>
+                  <div className="kpi-subheader">100% compliant records</div>
                 </div>
-                <div className="kpi-subheader mt-1">100% compliant records</div>
                 <div className="kpi-tooltip" onClick={e => e.stopPropagation()}>
                   <h4>Incomplete Profiles by Region</h4>
                   {Object.keys(incompleteRegionBreakdown).length > 0 ? Object.entries(incompleteRegionBreakdown).map(([region, count], idx) => (
@@ -957,12 +955,14 @@ const Home = () => {
                 </div>
               </div>
               <div className={`kpi purple ${activeQueueFilter === 'retirees' ? 'active-filter' : ''}`} onClick={() => toggleFilter('retirees')} style={{ cursor: 'pointer' }}>
-                <p>Anticipated Vacancies</p>
-                <div className="flex items-center gap-3 mt-2">
-                  <h2 className="!mt-0">{loading ? '-' : anticipatedVacanciesCount}</h2>
-                  <span className="text-purple-500 text-[10px] font-black uppercase tracking-widest bg-purple-50 px-2 py-1 rounded-md border border-purple-100" title="Separating this month">{loading ? '-' : retireesThisMonth.length} Separating</span>
+                <div className="kpi-band"><p>Anticipated Vacancies</p></div>
+                <div className="kpi-body">
+                  <div className="flex items-center gap-3">
+                    <h2>{loading ? '-' : anticipatedVacanciesCount}</h2>
+                    <span className="text-purple-500 text-[10px] font-black uppercase tracking-widest bg-purple-50 px-2 py-1 rounded-md border border-purple-100" title="Separating this month">{loading ? '-' : retireesThisMonth.length} Separating</span>
+                  </div>
+                  <div className="kpi-subheader">Retiring within 5 years</div>
                 </div>
-                <div className="kpi-subheader mt-1">Retiring within 5 years</div>
                 <div className="kpi-tooltip" onClick={e => e.stopPropagation()}>
                   <h4>Region Breakdown</h4>
                   {Object.keys(anticipatedRegionBreakdown).length > 0 ? Object.entries(anticipatedRegionBreakdown).map(([region, count], idx) => (
@@ -978,9 +978,11 @@ const Home = () => {
                 </div>
               </div>
               <div className={`kpi red ${activeQueueFilter === 'vacant' ? 'active-filter' : ''}`} onClick={() => toggleFilter('vacant')} style={{ cursor: 'pointer' }}>
-                <p>Total Vacant Positions</p>
-                <h2>{loading ? '-' : vacantOfficials.length}</h2>
-                <div className="kpi-subheader">Unfilled positions</div>
+                <div className="kpi-band"><p>Total Vacant Positions</p></div>
+                <div className="kpi-body">
+                  <h2>{loading ? '-' : vacantOfficials.length}</h2>
+                  <div className="kpi-subheader">Unfilled positions</div>
+                </div>
                 <div className="kpi-tooltip" onClick={e => e.stopPropagation()}>
                   <h4>Region Breakdown</h4>
                   {Object.keys(vacantRegionBreakdown).length > 0 ? Object.entries(vacantRegionBreakdown).map(([region, count], idx) => (
@@ -996,9 +998,11 @@ const Home = () => {
                 </div>
               </div>
               <div className={`kpi blue ${activeQueueFilter === 'inactive' ? 'active-filter' : ''}`} onClick={() => toggleFilter('inactive')} style={{ cursor: 'pointer' }}>
-                <p>Total Inactive Personnel</p>
-                <h2>{loading ? '-' : inactiveOfficials.length}</h2>
-                <div className="kpi-subheader">Personnel off duty</div>
+                <div className="kpi-band"><p>Total Inactive Personnel</p></div>
+                <div className="kpi-body">
+                  <h2>{loading ? '-' : inactiveOfficials.length}</h2>
+                  <div className="kpi-subheader">Personnel off duty</div>
+                </div>
                 <div className="kpi-tooltip" onClick={e => e.stopPropagation()}>
                   <h4>Region Breakdown</h4>
                   {Object.keys(inactiveRegionBreakdown).length > 0 ? Object.entries(inactiveRegionBreakdown).map(([region, count], idx) => (
@@ -1015,7 +1019,18 @@ const Home = () => {
               </div>
             </section>
 
-            <div className="mt-4">
+            <div className="mt-4 grid grid-cols-1 lg:grid-cols-[1.65fr_1fr] gap-6 items-stretch">
+              <AnalyticsSection
+                drillLevel={drillLevel}
+                drillPath={drillPath}
+                drilldownViewType={drilldownViewType}
+                groups={groups}
+                maxTotal={maxTotal}
+                groupKey={groupKey}
+                onToggleView={() => setDrilldownViewType(prev => prev === 'stacked' ? 'heatmap' : 'stacked')}
+                onSetDrillLevel={handleSetDrillLevel}
+                onRowDrill={handleRowDrill}
+              />
               <StaffingDonutCard counts={staffingCounts} loading={loading} />
             </div>
 
@@ -1153,21 +1168,6 @@ const Home = () => {
                 </button>
               </aside>
             </section>
-
-            {/* Geographic & Organizational Drilldown Bar Graph */}
-            <div className="mt-6">
-              <AnalyticsSection
-                drillLevel={drillLevel}
-                drillPath={drillPath}
-                drilldownViewType={drilldownViewType}
-                groups={groups}
-                maxTotal={maxTotal}
-                groupKey={groupKey}
-                onToggleView={() => setDrilldownViewType(prev => prev === 'stacked' ? 'heatmap' : 'stacked')}
-                onSetDrillLevel={handleSetDrillLevel}
-                onRowDrill={handleRowDrill}
-              />
-            </div>
           </div>
         </div>
       </AdminLayout>

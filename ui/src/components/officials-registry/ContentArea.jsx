@@ -3,7 +3,17 @@ import { MagnifyingGlass as FiSearch, CheckCircle as FiCheckCircle, Clock as FiC
 import { TestTube as FaVial } from '@phosphor-icons/react';
 import { apiUrl } from '../../utils/api';
 import { expandAcronym } from '../../utils/officialsUtils';
-import FloatingLabelInput from '../forms/FloatingLabelInput.jsx';
+
+const COLUMN_WIDTH_CLASSES = {
+  name: 'min-w-[220px] max-w-[250px]',
+  region: 'min-w-[120px] max-w-[140px]',
+  division: 'min-w-[150px] max-w-[180px]',
+  profile_completion: 'min-w-[110px] max-w-[130px]',
+  position_title: 'min-w-[180px] max-w-[220px]',
+  designation: 'min-w-[180px] max-w-[220px]',
+  is_oic: 'min-w-[80px] max-w-[100px]',
+  status: 'min-w-[120px] max-w-[150px]',
+};
 
 const ContentArea = ({ StatusBadge, currentPage, directoryGroups, getOfficialRegion, handleOpenReassignModal, handlePositionClick, handleRegistrationAction, handleSort, handleToggleTestAccount, loading, navigate, officials, openActionModal, pageButtons, pageCount, pageSize, pagedRecords, setCurrentPage, setTableFilters, sortConfig, tableColumns, tableFilterOptions, tableFilters, totalRecords, user, viewMode }) => {
   return (
@@ -20,72 +30,70 @@ const ContentArea = ({ StatusBadge, currentPage, directoryGroups, getOfficialReg
                                     <p className="text-slate-400 font-medium mt-2">Adjust your filters or try a different search term.</p>
                                 </motion.div>
                             ) : viewMode === 'table' ? (
-                                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="card-surface overflow-x-auto">
-                                    <div className="w-full">
-                                        <table className="hidden md:table w-full min-w-[1100px] text-left border-collapse table-fixed">
+                                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="card-surface overflow-hidden">
+                                    <div className="w-full overflow-x-auto">
+                                        <table className="hidden md:table w-full text-left border-collapse table-auto">
                                             <thead>
-                                                <tr className="bg-white border-b border-muted">
+                                                <tr className="bg-[#EEF2F7]/70 border-b border-muted">
                                                     {tableColumns.map((column, index) => (
-                                                        <th key={column.key} className={`px-2 py-4 text-left align-top relative ${column.width || ''}`}>
+                                                        <th
+                                                            key={column.key}
+                                                            className={`px-3 py-3 text-left align-top whitespace-normal leading-snug bg-[#EEF2F7]/90 ${COLUMN_WIDTH_CLASSES[column.key] || ''} ${index === 0 ? 'sticky left-0 z-30 border-r border-muted' : 'relative z-20'}`}
+                                                        >
 
-                                                            <button onClick={() => handleSort(column.key)} className="mb-1.5 flex w-full items-center gap-1 text-left text-[13px] font-semibold uppercase tracking-wide text-heading">
-                             <span className="truncate">{column.label}</span>
-                             <span className={`flex w-3 items-center justify-end text-base leading-none transition-colors ${sortConfig.key === column.key ? "text-brand-800" : "text-secondary"}`}>
-                                 {sortConfig.key === column.key ? (sortConfig.direction === "asc" ? "↑" : "↓") : "↓"}
-                             </span>
-                         </button>
-                         <FloatingLabelInput as="select" aria-label={`Filter ${column.label}`} className="w-full" value={tableFilters[column.key] || ""} onChange={(e) => setTableFilters(current => ({ ...current, [column.key]: e.target.value }))}>
-                             <option value="">All</option>
-                                                                    {(tableFilterOptions[column.key] || []).map(option => (
-                                                                        <option key={option} value={option}>{option}</option>
-                                                                    ))}
-                         </FloatingLabelInput>
+                                                            <button onClick={() => handleSort(column.key)} className="mb-1.5 flex w-full items-center gap-1 text-left font-ui text-[12px] font-bold uppercase tracking-wider text-heading whitespace-normal leading-snug">
+                                                                <span>{column.label}</span>
+                                                                <span className={`flex w-3 shrink-0 items-center justify-end text-base leading-none transition-colors ${sortConfig.key === column.key ? "text-brand-800" : "text-secondary"}`}>
+                                                                    {sortConfig.key === column.key ? (sortConfig.direction === "asc" ? "↑" : "↓") : "↓"}
+                                                                </span>
+                                                            </button>
+                                                            <select
+                                                                aria-label={`Filter ${column.label}`}
+                                                                className="h-8 w-full min-w-0 max-w-full truncate text-ellipsis rounded-lg border border-muted bg-white px-2 text-[12px] font-body text-heading focus:outline-none focus:border-brand-700"
+                                                                value={tableFilters[column.key] || ""}
+                                                                onChange={(e) => setTableFilters(current => ({ ...current, [column.key]: e.target.value }))}
+                                                            >
+                                                                <option value="">All</option>
+                                                                {(tableFilterOptions[column.key] || []).map(option => (
+                                                                    <option key={option} value={option}>{option}</option>
+                                                                ))}
+                                                            </select>
                                                         </th>
                                                     ))}
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-muted bg-white">
                                                 {pagedRecords.map((item) => (
-                                                    <tr key={item.TLOid} className="group relative hover:bg-brand-50/70">
-                                                        <td className="px-3 py-4 align-middle max-w-[120px]">
-                                                            <div className="font-semibold text-brand-800 text-[13.5px] uppercase tracking-tight truncate" title={item.status === 'Inactive' ? 'N/A' : (item.region || 'N/A')}>
-                                                                <span>{item.status === 'Inactive' ? 'N/A' : (item.region || 'N/A')}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-2 py-4 align-middle max-w-[200px]">
-                                                            <div className="text-[13.5px] font-semibold text-heading tracking-tight truncate" title={item.status === 'Inactive' ? 'N/A' : ((item.region || getOfficialRegion(item)) === 'Central Office' ? (item.strand || item.division || 'N/A') : (item.division || 'N/A'))}>
-                                                                {item.status === 'Inactive' ? 'N/A' : ((item.region || getOfficialRegion(item)) === 'Central Office' ? (item.strand || item.division || 'N/A') : (item.division || 'N/A'))}
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-2 py-4 align-middle">
-                                                            <div className="flex items-center gap-3">
+                                                    <tr key={item.TLOid} className="group relative bg-white hover:bg-brand-50">
+                                                        <td className="sticky left-0 z-20 bg-white group-hover:bg-brand-50 border-r border-muted min-w-[220px] max-w-[250px] px-3 py-2.5 align-middle whitespace-normal break-words leading-snug">
+                                                            <div className="flex items-center gap-3 min-w-0">
                                                                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center text-blue-400 font-semibold text-sm border-2 border-white shadow-sm overflow-hidden shrink-0">
                                                                     {item.photo_binary_id ? (
                                                                         <img src={apiUrl(`/api/binary/${item.photo_binary_id}`)} alt="" className="w-full h-full object-cover" />
                                                                     ) : <FiUser size={18} />}
                                                                 </div>
                                                                 <div className="min-w-0">
-                                                                    <div className="flex items-center gap-2">
+                                                                    <div className="flex flex-wrap items-center gap-1.5">
                                                                         <div
                                                                             onClick={() => item.email && navigate(`/official-profiling?email=${encodeURIComponent(item.email)}`)}
-                                                                            className={`person-title text-brand-800 text-[17px] leading-none transition-colors truncate ${item.email ? 'cursor-pointer hover:text-blue-600 hover:underline' : ''}`}
+                                                                            className={`person-title font-bold text-brand-800 text-[15px] leading-snug transition-colors whitespace-normal break-words ${item.email ? 'cursor-pointer hover:text-blue-600 hover:underline' : ''}`}
                                                                             title={item.email ? "View Official Profile" : ""}
                                                                         >
-                                                                            {item.first_name ? `${item.first_name} ${item.last_name || ''}` : <span className="text-rose-500 italic tracking-wide text-[15px]">VACANT POSITION</span>}
+                                                                            {item.first_name ? `${item.first_name} ${item.last_name || ''}` : <span className="text-rose-500 italic tracking-wide text-[14px]">VACANT POSITION</span>}
                                                                         </div>
                                                                         {item.is_testaccount && (
-                                                                            <span title="Test Account" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-100/90 border-2 border-purple-300 text-purple-700 text-[13.5px] font-semibold uppercase tracking-wider shrink-0 shadow-sm">
-                                                                                <FaVial size={12} className="text-purple-600 shrink-0" />
+                                                                            <span title="Test Account" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-100/90 border-2 border-purple-300 text-purple-700 text-[11px] font-semibold uppercase tracking-wider shrink-0 shadow-sm">
+                                                                                <FaVial size={11} className="text-purple-600 shrink-0" />
                                                                                 <span>TEST ACCOUNT</span>
                                                                             </span>
                                                                         )}
                                                                     </div>
-                                                                    <div className="text-[12.5px] font-medium text-secondary mt-1 flex items-center gap-1.5 truncate">
+                                                                    <div className="text-[12px] font-body text-secondary mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 whitespace-normal break-words">
                                                                         <FiArrowRight className="text-brand-700 shrink-0" size={10} />
-                                                                        <span className="truncate">{item.email}</span>
+                                                                        <span className="break-all">{item.email}</span>
                                                                         {item.status !== 'Inactive' && item.effectivity_date && (
                                                                             <>
-                                                                                <span className="mx-1">•</span>
+                                                                                <span className="mx-0.5">•</span>
                                                                                 <FiCalendar className="text-slate-300 shrink-0" size={10} />
                                                                                 {(() => {
                                                                                     const effDate = new Date(item.effectivity_date);
@@ -111,51 +119,53 @@ const ContentArea = ({ StatusBadge, currentPage, directoryGroups, getOfficialReg
                                                                 </div>
                                                             </div>
                                                         </td>
-                                                        <td className="px-2 py-4 align-middle max-w-[150px]">
+                                                        <td className="min-w-[120px] max-w-[140px] px-3 py-2.5 align-middle whitespace-normal break-words leading-snug">
+                                                            <div className="font-body font-semibold text-brand-800 text-[13px] uppercase tracking-tight whitespace-normal break-words" title={item.status === 'Inactive' ? 'N/A' : (item.region || 'N/A')}>
+                                                                <span>{item.status === 'Inactive' ? 'N/A' : (item.region || 'N/A')}</span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="min-w-[150px] max-w-[180px] px-3 py-2.5 align-middle whitespace-normal break-words leading-snug">
+                                                            <div className="font-body text-[13px] font-semibold text-heading tracking-tight whitespace-normal break-words" title={item.status === 'Inactive' ? 'N/A' : ((item.region || getOfficialRegion(item)) === 'Central Office' ? (item.strand || item.division || 'N/A') : (item.division || 'N/A'))}>
+                                                                {item.status === 'Inactive' ? 'N/A' : ((item.region || getOfficialRegion(item)) === 'Central Office' ? (item.strand || item.division || 'N/A') : (item.division || 'N/A'))}
+                                                            </div>
+                                                        </td>
+                                                        <td className="min-w-[110px] max-w-[130px] px-3 py-2.5 align-middle whitespace-nowrap">
                                                             {(!item.first_name || item.first_name === 'VACANT' || item.status === 'Vacated' || item.profile_completion == null) ? (
                                                                 <span className="text-slate-300 font-bold text-[15px]">—</span>
                                                             ) : (
-                                                                <div className="flex flex-col gap-1.5 w-full pr-2">
-                                                                    <span className="num text-[14px] font-bold text-brand-800 leading-none">
-                                                                        {Math.min(100, Math.max(0, Math.round(item.profile_completion)))}%
-                                                                    </span>
-                                                                    <div className="w-full h-2 bg-brand-50 rounded-full overflow-hidden border border-brand-200">
-                                                                        <div
-                                                                            className="h-full bg-brand-700 rounded-full transition-[width] duration-200 ease-out"
-                                                                            style={{ width: `${Math.min(100, Math.max(0, Math.round(item.profile_completion)))}%` }}
-                                                                        />
-                                                                    </div>
-                                                                </div>
+                                                                <span className="font-body tabular-nums text-[14px] font-semibold text-brand-800 leading-none">
+                                                                    {Math.min(100, Math.max(0, Math.round(item.profile_completion)))}%
+                                                                </span>
                                                             )}
                                                         </td>
-                                                        <td className="px-1 py-4 align-middle max-w-[200px]">
+                                                        <td className="min-w-[180px] max-w-[220px] px-3 py-2.5 align-middle whitespace-normal break-words leading-snug">
                                                             <div
                                                                 onClick={() => handlePositionClick(item)}
                                                                 title={item.status === 'Inactive' ? 'N/A' : ((item.position_title || '').replace(/^(OIC\s*-\s*|OIC\s+)/i, '').replace(/\s*\(?OIC\)?\s*$/i, '').trim() || 'Unassigned')}
-                                                                className="flex w-fit max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50/80 border-2 border-amber-300 text-amber-600 text-[13.5px] font-semibold uppercase tracking-wide shadow-sm cursor-pointer hover:bg-amber-100 hover:border-amber-400 transition-colors"
+                                                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-2xl bg-amber-50/80 border-2 border-amber-300 text-amber-600 text-[12.5px] font-semibold uppercase tracking-wide shadow-sm cursor-pointer hover:bg-amber-100 hover:border-amber-400 transition-colors whitespace-normal break-words text-left leading-snug"
                                                             >
-                                                                <span className="truncate">{item.status === 'Inactive' ? 'N/A' : ((item.position_title || '').replace(/^(OIC\s*-\s*|OIC\s+)/i, '').replace(/\s*\(?OIC\)?\s*$/i, '').trim() || 'Unassigned')}</span>
+                                                                <span>{item.status === 'Inactive' ? 'N/A' : ((item.position_title || '').replace(/^(OIC\s*-\s*|OIC\s+)/i, '').replace(/\s*\(?OIC\)?\s*$/i, '').trim() || 'Unassigned')}</span>
                                                             </div>
                                                         </td>
-                                                        <td className="px-1 py-4 align-middle max-w-[120px]">
+                                                        <td className="min-w-[180px] max-w-[220px] px-3 py-2.5 align-middle whitespace-normal break-words leading-snug">
                                                             <div
                                                                 onClick={() => handlePositionClick(item)}
                                                                 title={item.status === 'Inactive' ? 'N/A' : ((expandAcronym(item.designation) || '').replace(/^(OIC\s*-\s*|OIC\s+)/i, '').replace(/\s*\(?OIC\)?\s*$/i, '').trim() || 'No Designation')}
-                                                                className="text-[15px] font-semibold text-brand-800 uppercase tracking-wide truncate cursor-pointer hover:text-blue-600 hover:underline transition-colors w-full"
+                                                                className="font-body text-[13.5px] font-semibold text-brand-800 uppercase tracking-wide whitespace-normal break-words leading-snug cursor-pointer hover:text-blue-600 hover:underline transition-colors"
                                                             >
                                                                 {item.status === 'Inactive' ? 'N/A' : ((expandAcronym(item.designation) || '').replace(/^(OIC\s*-\s*|OIC\s+)/i, '').replace(/\s*\(?OIC\)?\s*$/i, '').trim() || 'No Designation')}
                                                             </div>
                                                         </td>
-                                                        <td className="px-1 py-4 align-middle text-center max-w-[60px]">
+                                                        <td className="min-w-[80px] max-w-[100px] px-3 py-2.5 align-middle text-center whitespace-nowrap">
                                                             <div className="flex justify-start items-center ml-2">
                                                                 {(item.is_oic || (item.designation && item.designation.toUpperCase().includes('OIC'))) ? (
-                                                                    <span className="px-2 py-1 rounded-full bg-gold/20 border-2 border-gold text-brand-700 text-[13.5px] font-semibold uppercase tracking-wide shadow-sm">Yes</span>
+                                                                    <span className="px-2 py-1 rounded-full bg-gold/20 border-2 border-gold text-brand-700 text-[12.5px] font-semibold uppercase tracking-wide shadow-sm">Yes</span>
                                                                 ) : (
-                                                                    <span className="px-2 py-1 rounded-full bg-slate-100 border-2 border-slate-200 text-slate-400 text-[13.5px] font-semibold uppercase tracking-wide shadow-sm">No</span>
+                                                                    <span className="px-2 py-1 rounded-full bg-slate-100 border-2 border-slate-200 text-slate-400 text-[12.5px] font-semibold uppercase tracking-wide shadow-sm">No</span>
                                                                 )}
                                                             </div>
                                                         </td>
-                                                        <td className="px-2 py-4 align-middle static md:relative">
+                                                        <td className="min-w-[120px] max-w-[150px] px-2 py-2.5 align-middle static md:relative">
                                                             <div className={user?.role === 'Central Office' ? 'transition-opacity duration-150 group-hover:opacity-0' : ''}>
                                                                 <StatusBadge status={item.status} />
                                                             </div>
@@ -318,28 +328,28 @@ const ContentArea = ({ StatusBadge, currentPage, directoryGroups, getOfficialReg
                                                 </div>
                                             ))}
                                         </div>
+                                    </div>
 
-                                        {/* TABLE FOOTER / PAGINATION */}
-                                        <div className="px-8 py-5 bg-white border-t-2 border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                                            <span className="text-[15px] font-semibold text-slate-400 uppercase tracking-wide">
-                                                Showing {totalRecords === 0 ? 0 : ((currentPage - 1) * pageSize) + 1}-{Math.min(currentPage * pageSize, totalRecords)} of {totalRecords} records
-                                            </span>
-                                            <div className="flex items-center gap-2">
-                                                <button disabled={currentPage === 1} onClick={() => setCurrentPage(p => Math.max(1, p - 1))} className="px-4 py-2 bg-white border-2 border-slate-200 text-slate-500 rounded-xl text-[15px] font-semibold uppercase tracking-wide disabled:opacity-40">Previous</button>
-                                                {pageButtons.map(page => typeof page === 'number' ? (
-                                                    <button
-                                                        key={page}
-                                                        onClick={() => setCurrentPage(page)}
-                                                        className={`w-10 h-10 rounded-xl text-[15px] font-semibold border-2 transition-all ${currentPage === page ? 'bg-brand-800 text-white border-brand-700' : 'bg-white text-slate-500 border-slate-200 hover:border-blue-200'}`}
-                                                    >
-                                                        {page}
-                                                    </button>
-                                                ) : (
-                                                    <span key={page} className="px-1 text-[15px] font-semibold text-slate-300">...</span>
-                                                ))}
-                                                <span className="px-2 py-2 text-[15px] font-semibold text-slate-400 uppercase tracking-wide">Page {currentPage} of {pageCount}</span>
-                                                <button disabled={currentPage === pageCount} onClick={() => setCurrentPage(p => Math.min(pageCount, p + 1))} className="px-4 py-2 bg-white border-2 border-slate-200 text-slate-500 rounded-xl text-[15px] font-semibold uppercase tracking-wide disabled:opacity-40">Next</button>
-                                            </div>
+                                    {/* TABLE FOOTER / PAGINATION */}
+                                    <div className="px-8 py-5 bg-white border-t-2 border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                        <span className="text-[15px] font-semibold text-slate-400 uppercase tracking-wide">
+                                            Showing {totalRecords === 0 ? 0 : ((currentPage - 1) * pageSize) + 1}-{Math.min(currentPage * pageSize, totalRecords)} of {totalRecords} records
+                                        </span>
+                                        <div className="flex items-center gap-2">
+                                            <button disabled={currentPage === 1} onClick={() => setCurrentPage(p => Math.max(1, p - 1))} className="px-4 py-2 bg-white border-2 border-slate-200 text-slate-500 rounded-xl text-[15px] font-semibold uppercase tracking-wide disabled:opacity-40">Previous</button>
+                                            {pageButtons.map(page => typeof page === 'number' ? (
+                                                <button
+                                                    key={page}
+                                                    onClick={() => setCurrentPage(page)}
+                                                    className={`w-10 h-10 rounded-xl text-[15px] font-semibold border-2 transition-all ${currentPage === page ? 'bg-brand-800 text-white border-brand-700' : 'bg-white text-slate-500 border-slate-200 hover:border-blue-200'}`}
+                                                >
+                                                    {page}
+                                                </button>
+                                            ) : (
+                                                <span key={page} className="px-1 text-[15px] font-semibold text-slate-300">...</span>
+                                            ))}
+                                            <span className="px-2 py-2 text-[15px] font-semibold text-slate-400 uppercase tracking-wide">Page {currentPage} of {pageCount}</span>
+                                            <button disabled={currentPage === pageCount} onClick={() => setCurrentPage(p => Math.min(pageCount, p + 1))} className="px-4 py-2 bg-white border-2 border-slate-200 text-slate-500 rounded-xl text-[15px] font-semibold uppercase tracking-wide disabled:opacity-40">Next</button>
                                         </div>
                                     </div>
                                 </motion.div>

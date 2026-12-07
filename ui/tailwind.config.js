@@ -29,6 +29,7 @@ export default {
       fontFamily: {
         sans: ['var(--font-body)'],
         body: ['var(--font-body)'],
+        ui: ['var(--font-ui)'],
         heading: ['var(--font-heading)'],
         title: ['var(--font-title)'],
         data: ['var(--font-data)'],

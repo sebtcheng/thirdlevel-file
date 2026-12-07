@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion } from '../../utils/staticElements.jsx';
-import { MagnifyingGlass as FiSearch, Briefcase as FiBriefcase, MapPin as FiMapPin, Calendar as FiCalendar, User as FiUser, CaretLeft as FiChevronLeft, CaretRight as FiChevronRight, ArrowsClockwise as FiRefreshCw, Sliders as FiSliders, Eye as FiEye, Medal as FiAward } from '@phosphor-icons/react';
+import { MagnifyingGlass as FiSearch, Briefcase as FiBriefcase, MapPin as FiMapPin, Calendar as FiCalendar, User as FiUser, CaretLeft as FiChevronLeft, CaretRight as FiChevronRight, ArrowsClockwise as FiRefreshCw, Sliders as FiSliders, Eye as FiEye, Medal as FiAward, CheckCircle as FiCheckCircle, Clock as FiClock, XCircle as FiXCircle, X as FiX } from '@phosphor-icons/react';
 import { apiUrl } from '../../utils/api';
 import ApplicantInspectionModal from './ApplicantInspectionModal';
-import FloatingLabelInput from '../forms/FloatingLabelInput.jsx';
 
 const POSITION_BADGES = {
     RD: { label: 'Regional Director', badge: 'bg-brand-800 text-gold border-brand-800' },
@@ -12,7 +11,12 @@ const POSITION_BADGES = {
     ASDS: { label: 'Asst. Schools Div. Supt.', badge: 'bg-brand-700 text-white border-brand-700' }
 };
 
-const ApplicantSubmissionsTable = ({ token, isCentralOffice = true }) => {
+const selectClass =
+    'h-9 w-full rounded-lg border border-muted bg-white px-3 text-[13px] font-body font-medium text-heading focus:outline-none focus:border-brand-700';
+
+const labelClass = 'block font-ui text-[12px] font-bold uppercase tracking-wider text-[#0B2A4A] mb-1.5';
+
+const ApplicantSubmissionsTable = ({ token, isCentralOffice = true, isFilterOpen = false, onCloseFilters, onFilterCountChange }) => {
     const [loading, setLoading] = useState(true);
     const [submissions, setSubmissions] = useState([]);
     const [pagination, setPagination] = useState({
@@ -78,6 +82,43 @@ const ApplicantSubmissionsTable = ({ token, isCentralOffice = true }) => {
         fetchSubmissions();
     }, [fetchSubmissions]);
 
+    useEffect(() => {
+        if (!isFilterOpen) return undefined;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') onCloseFilters?.();
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [isFilterOpen, onCloseFilters]);
+
+    useEffect(() => {
+        const count = [
+            searchTerm.trim() !== '',
+            positionFilter !== 'All',
+            regionFilter !== 'All'
+        ].filter(Boolean).length;
+        onFilterCountChange?.(count);
+    }, [searchTerm, positionFilter, regionFilter, onFilterCountChange]);
+
+    const submissionKpis = useMemo(() => {
+        const qualified = submissions.filter(s => s.overall_qualification_status === 'QUALIFIED').length;
+        const notQualified = submissions.filter(s => s.overall_qualification_status === 'NOT QUALIFIED').length;
+        const unassessed = submissions.filter(s => !s.overall_qualification_status || s.overall_qualification_status === 'UNASSESSED').length;
+        return {
+            total: pagination.total || submissions.length,
+            qualified,
+            unassessed,
+            notQualified
+        };
+    }, [submissions, pagination.total]);
+
+    const handleResetFilters = () => {
+        setSearchTerm('');
+        setPositionFilter('All');
+        setRegionFilter('All');
+        setPagination(p => ({ ...p, page: 1 }));
+    };
+
     const handleSort = (columnKey) => {
         if (sortBy === columnKey) {
             setSortOrder(prev => (prev === 'ASC' ? 'DESC' : 'ASC'));
@@ -103,95 +144,192 @@ const ApplicantSubmissionsTable = ({ token, isCentralOffice = true }) => {
 
     return (
         <div className="space-y-6">
-            {/* Header Control Card */}
-            <div className="card-surface p-4 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-[13px] font-semibold uppercase tracking-[0.2em] text-brand-700">
-                                Records Management • Applications
-                            </span>
-                        </div>
-                        <h2 className="text-xl font-semibold text-brand-800 tracking-tight mt-0.5">
-                            TIMON Applications Submissions
-                        </h2>
+            {/* 4-Card KPI Summary Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full ui-stagger">
+                <div className="card-surface rounded-xl overflow-hidden flex flex-col">
+                    <div className="bg-brand-800 px-4 py-2.5 flex items-center gap-2 text-white">
+                        <FiBriefcase size={17} className="shrink-0 text-white" />
+                        <div className="font-heading font-bold text-[15px] leading-snug text-white truncate">Total Submissions</div>
                     </div>
-
-                    <div className="flex items-center gap-3">
-                        <button
-                            onClick={fetchSubmissions}
-                            disabled={loading}
-                            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-slate-200 text-slate-600 text-[13px] font-semibold uppercase tracking-wide hover:border-brand-800 hover:text-brand-800 transition-all"
-                            title="Refresh Submissions"
-                        >
-                            <FiRefreshCw className={loading ? 'animate-spin' : ''} size={14} />
-                            <span>Refresh</span>
-                        </button>
+                    <div className="px-4 py-3.5 bg-white flex items-baseline gap-2.5">
+                        <span className="font-heading font-extrabold tabular-nums text-[30px] text-brand-800 leading-none">{submissionKpis.total}</span>
+                        <span className="font-body italic text-[12.5px] text-secondary">in current view</span>
                     </div>
                 </div>
 
-                {/* Filters Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
-                    {/* Search */}
-                    <FloatingLabelInput label="Search candidate name or email" icon={<FiSearch size={16} />} className="w-full" type="text" value={searchTerm} onChange={e => {
-                                setSearchTerm(e.target.value);
-                                setPagination(p => ({ ...p, page: 1 }));
-                            }} placeholder="Search candidate name or email..." />
+                <div className="card-surface rounded-xl overflow-hidden flex flex-col">
+                    <div className="bg-brand-600 px-4 py-2.5 flex items-center gap-2 text-white">
+                        <FiCheckCircle size={17} className="shrink-0 text-white" />
+                        <div className="font-heading font-bold text-[15px] leading-snug text-white truncate">Qualified</div>
+                    </div>
+                    <div className="px-4 py-3.5 bg-white flex items-baseline gap-2.5">
+                        <span className="font-heading font-extrabold tabular-nums text-[30px] text-brand-600 leading-none">{submissionKpis.qualified}</span>
+                        <span className="font-body italic text-[12.5px] text-secondary">QS passed</span>
+                    </div>
+                </div>
 
-                    {/* Position Filter */}
-                    <FloatingLabelInput as="select" label="Applied Position" className="w-full" value={positionFilter} onChange={e => {
-                                setPositionFilter(e.target.value);
-                                setPagination(p => ({ ...p, page: 1 }));
-                            }}>
-                            <option value="All">All Applied Positions</option>
-                            <option value="RD">Regional Director (RD)</option>
-                            <option value="ARD">Assistant Regional Director (ARD)</option>
-                            <option value="SDS">Schools Division Superintendent (SDS)</option>
-                            <option value="ASDS">Assistant Schools Division Superintendent (ASDS)</option>
-                        </FloatingLabelInput>
+                <div className="card-surface rounded-xl overflow-hidden flex flex-col">
+                    <div className="bg-warning-700 px-4 py-2.5 flex items-center gap-2 text-white">
+                        <FiClock size={17} className="shrink-0 text-white" />
+                        <div className="font-heading font-bold text-[15px] leading-snug text-white truncate">Unassessed</div>
+                    </div>
+                    <div className="px-4 py-3.5 bg-white flex items-baseline gap-2.5">
+                        <span className="font-heading font-extrabold tabular-nums text-[30px] text-warning-700 leading-none">{submissionKpis.unassessed}</span>
+                        <span className="font-body italic text-[12.5px] text-secondary">pending QS review</span>
+                    </div>
+                </div>
 
-                    {/* Target Region Filter */}
-                    <FloatingLabelInput as="select" label="Target Region" className="w-full" value={regionFilter} onChange={e => {
-                                setRegionFilter(e.target.value);
-                                setPagination(p => ({ ...p, page: 1 }));
-                            }}>
-                            <option value="All">All Target Regions</option>
-                            <option value="Central Office">Central Office</option>
-                            <option value="Region I">Region I</option>
-                            <option value="Region II">Region II</option>
-                            <option value="Region III">Region III</option>
-                            <option value="Region IV-A">Region IV-A</option>
-                            <option value="Region IV-B">Region IV-B</option>
-                            <option value="Region V">Region V</option>
-                            <option value="Region VI">Region VI</option>
-                            <option value="Region VII">Region VII</option>
-                            <option value="Region VIII">Region VIII</option>
-                            <option value="Region IX">Region IX</option>
-                            <option value="Region X">Region X</option>
-                            <option value="Region XI">Region XI</option>
-                            <option value="Region XII">Region XII</option>
-                            <option value="CARAGA">CARAGA</option>
-                            <option value="CAR">CAR</option>
-                            <option value="NCR">NCR</option>
-                            <option value="BARMM">BARMM</option>
-                        </FloatingLabelInput>
-
-                    {/* Quick Counts Indicator */}
-                    <div className="flex items-center justify-end px-3 py-2 bg-slate-50 rounded-xl border border-slate-200 text-[13px] font-medium text-slate-600">
-                        <span>Showing {submissions.length} of {pagination.total} Submissions</span>
+                <div className="card-surface rounded-xl overflow-hidden flex flex-col">
+                    <div className="bg-danger-700 px-4 py-2.5 flex items-center gap-2 text-white">
+                        <FiXCircle size={17} className="shrink-0 text-white" />
+                        <div className="font-heading font-bold text-[15px] leading-snug text-white truncate">Not Qualified</div>
+                    </div>
+                    <div className="px-4 py-3.5 bg-white flex items-baseline gap-2.5">
+                        <span className="font-heading font-extrabold tabular-nums text-[30px] text-danger-700 leading-none">{submissionKpis.notQualified}</span>
+                        <span className="font-body italic text-[12.5px] text-secondary">did not meet QS</span>
                     </div>
                 </div>
             </div>
+
+            {/* Slide-Over Filter Drawer */}
+            {isFilterOpen && (
+                <div className="fixed inset-0 z-[130] flex justify-end" role="dialog" aria-modal="true" aria-label="Filter submissions">
+                    <div
+                        className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"
+                        onClick={onCloseFilters}
+                        aria-hidden="true"
+                    />
+                    <aside className="relative z-10 flex h-full w-full max-w-[380px] flex-col border-l border-muted bg-white shadow-2xl">
+                        <div className="flex items-center justify-between border-b border-muted px-5 py-4">
+                            <div>
+                                <h2 className="font-ui text-[16px] font-bold text-[#0B2A4A]">Filters</h2>
+                                <p className="font-body text-[12px] italic text-[#566176]">
+                                    Showing {submissions.length} of {pagination.total} Submissions
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={onCloseFilters}
+                                aria-label="Close filters"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-muted text-secondary hover:bg-brand-50 hover:text-heading transition-colors"
+                            >
+                                <FiX size={16} />
+                            </button>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
+                            <div>
+                                <label className={labelClass} htmlFor="apps-filter-search">Search candidate name or email</label>
+                                <div className="relative">
+                                    <FiSearch size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary pointer-events-none" />
+                                    <input
+                                        id="apps-filter-search"
+                                        type="text"
+                                        value={searchTerm}
+                                        onChange={e => {
+                                            setSearchTerm(e.target.value);
+                                            setPagination(p => ({ ...p, page: 1 }));
+                                        }}
+                                        placeholder="Search candidate name or email..."
+                                        className="h-9 w-full rounded-lg border border-muted bg-white pl-9 pr-3 text-[13px] font-body text-heading placeholder:font-body placeholder:italic placeholder:text-secondary focus:outline-none focus:border-brand-700"
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className={labelClass} htmlFor="apps-filter-position">Applied Position</label>
+                                <select
+                                    id="apps-filter-position"
+                                    className={selectClass}
+                                    value={positionFilter}
+                                    onChange={e => {
+                                        setPositionFilter(e.target.value);
+                                        setPagination(p => ({ ...p, page: 1 }));
+                                    }}
+                                >
+                                    <option value="All">All Applied Positions</option>
+                                    <option value="RD">Regional Director (RD)</option>
+                                    <option value="ARD">Assistant Regional Director (ARD)</option>
+                                    <option value="SDS">Schools Division Superintendent (SDS)</option>
+                                    <option value="ASDS">Assistant Schools Division Superintendent (ASDS)</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label className={labelClass} htmlFor="apps-filter-region">Target Region</label>
+                                <select
+                                    id="apps-filter-region"
+                                    className={selectClass}
+                                    value={regionFilter}
+                                    onChange={e => {
+                                        setRegionFilter(e.target.value);
+                                        setPagination(p => ({ ...p, page: 1 }));
+                                    }}
+                                >
+                                    <option value="All">All Target Regions</option>
+                                    <option value="Central Office">Central Office</option>
+                                    <option value="Region I">Region I</option>
+                                    <option value="Region II">Region II</option>
+                                    <option value="Region III">Region III</option>
+                                    <option value="Region IV-A">Region IV-A</option>
+                                    <option value="Region IV-B">Region IV-B</option>
+                                    <option value="Region V">Region V</option>
+                                    <option value="Region VI">Region VI</option>
+                                    <option value="Region VII">Region VII</option>
+                                    <option value="Region VIII">Region VIII</option>
+                                    <option value="Region IX">Region IX</option>
+                                    <option value="Region X">Region X</option>
+                                    <option value="Region XI">Region XI</option>
+                                    <option value="Region XII">Region XII</option>
+                                    <option value="CARAGA">CARAGA</option>
+                                    <option value="CAR">CAR</option>
+                                    <option value="NCR">NCR</option>
+                                    <option value="BARMM">BARMM</option>
+                                </select>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={fetchSubmissions}
+                                disabled={loading}
+                                className="h-9 px-4 rounded-lg border border-muted bg-white font-ui text-[12px] font-bold uppercase tracking-wider text-[#0B2A4A] hover:bg-brand-50 transition-colors flex items-center justify-center gap-2"
+                                title="Refresh Submissions"
+                            >
+                                <FiRefreshCw className={loading ? 'animate-spin' : ''} size={14} />
+                                <span>Refresh</span>
+                            </button>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3 border-t border-muted px-5 py-4">
+                            <button
+                                type="button"
+                                onClick={handleResetFilters}
+                                className="h-9 px-4 bg-white text-[#B42318] rounded-lg border border-[#B42318] font-ui font-bold text-[12px] tracking-wider uppercase hover:bg-danger-50 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                            >
+                                <FiRefreshCw size={13} />
+                                <span>Reset</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={onCloseFilters}
+                                className="h-9 px-5 rounded-lg bg-[#0B2A4A] font-ui text-[12.5px] font-bold uppercase tracking-wider text-white hover:opacity-95 transition-opacity"
+                            >
+                                Done
+                            </button>
+                        </div>
+                    </aside>
+                </div>
+            )}
 
             {/* Submissions Data Table */}
             <div className="card-surface overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse table-auto">
                         <thead>
-                            <tr className="bg-white border-b border-muted text-heading text-[13px] font-semibold uppercase tracking-wide">
+                            <tr className="bg-[#EEF2F7]/70 border-b border-muted text-heading font-ui text-[12px] font-bold uppercase tracking-wider">
                                 <th
                                     onClick={() => handleSort('candidate_name')}
-                                    className="px-6 py-4 cursor-pointer hover:bg-brand-50 transition-colors"
+                                    className="px-4 py-3 cursor-pointer hover:bg-brand-50 transition-colors min-w-[180px] max-w-[230px] whitespace-normal leading-snug"
                                 >
                                     <div className="flex items-center gap-1.5">
                                         <span>Candidate Name</span>
@@ -294,10 +432,10 @@ const ApplicantSubmissionsTable = ({ token, isCentralOffice = true }) => {
                                                         <FiUser size={16} />
                                                     </div>
                                                     <div>
-                                                        <p className="person-title text-brand-800 text-[17px] leading-tight group-hover:text-brand-700 transition-colors">
+                                                        <p className="person-title font-bold text-brand-800 text-[16px] leading-tight group-hover:text-brand-700 transition-colors">
                                                             {row.candidate_name}
                                                         </p>
-                                                        <p className="font-data text-[13px] text-secondary">
+                                                        <p className="font-body text-[13px] text-secondary">
                                                             {row.email || '—'}
                                                         </p>
                                                     </div>

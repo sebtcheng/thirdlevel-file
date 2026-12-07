@@ -6,7 +6,6 @@ import { useAuth } from '../context/AuthContext';
 import { apiUrl } from '../utils/api';
 import FloatingLabelInput from '../components/forms/FloatingLabelInput.jsx';
 import FormErrorSummary from '../components/forms/FormErrorSummary.jsx';
-import PageHeaderCard from '../components/PageHeaderCard.jsx';
 import AdminLayout from '../components/layout/AdminLayout.jsx';
 
 const Settings = () => {
@@ -120,19 +119,10 @@ const Settings = () => {
     };
 
     return (
-        <AdminLayout>
+        <AdminLayout pageTitle="Account Settings" pageSubtitle="Update your personal information and security credentials.">
             
             
             <main className="flex-1 flex flex-col relative">
-                {/* TOP NAVIGATION BAR */}
-                <PageHeaderCard title="Account Settings" subtitle="Update your personal information and security credentials.">
-<div className="flex items-center gap-6">
-                        <div className="hidden md:flex flex-col items-end">
-                            <span className="text-[15px] font-medium text-heading leading-tight">{user?.first_name} {user?.last_name}</span>
-                            <span className="text-[13px] text-secondary">{user?.role}</span>
-                        </div>
-                    </div>
-</PageHeaderCard>
                 
                 <div className="p-8 lg:p-12 max-w-4xl mx-auto w-full mt-4">
                     
