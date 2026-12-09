@@ -132,11 +132,22 @@ const ContentArea = ({ StatusBadge, currentPage, directoryGroups, getOfficialReg
                                                         <td className="min-w-[110px] max-w-[130px] px-3 py-2.5 align-middle whitespace-nowrap">
                                                             {(!item.first_name || item.first_name === 'VACANT' || item.status === 'Vacated' || item.profile_completion == null) ? (
                                                                 <span className="text-slate-300 font-bold text-[15px]">—</span>
-                                                            ) : (
-                                                                <span className="font-body tabular-nums text-[14px] font-semibold text-brand-800 leading-none">
-                                                                    {Math.min(100, Math.max(0, Math.round(item.profile_completion)))}%
-                                                                </span>
-                                                            )}
+                                                            ) : (() => {
+                                                                const pct = Math.min(100, Math.max(0, Math.round(item.profile_completion)));
+                                                                return (
+                                                                    <div className="flex flex-col gap-1.5 w-full pr-2">
+                                                                        <span className="font-body tabular-nums text-[14px] font-semibold text-brand-800 leading-none">
+                                                                            {pct}%
+                                                                        </span>
+                                                                        <div className="w-full h-2 bg-brand-50 rounded-full overflow-hidden border border-brand-200">
+                                                                            <div
+                                                                                className="h-full bg-gradient-to-r from-brand-800 via-brand-600 to-brand-400 rounded-full transition-[width] duration-200 ease-out"
+                                                                                style={{ width: `${pct}%` }}
+                                                                            />
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            })()}
                                                         </td>
                                                         <td className="min-w-[180px] max-w-[220px] px-3 py-2.5 align-middle whitespace-normal break-words leading-snug">
                                                             <div
