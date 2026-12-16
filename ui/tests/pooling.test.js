@@ -6,6 +6,7 @@ import {
   DESIGNATION_PRESETS,
   REQUIRED_DOCUMENTS,
   isDocumentComplete,
+  isCardComplete,
   formatContactNumber
 } from '../src/components/all-vacancies/constants.js';
 
@@ -94,7 +95,7 @@ describe('Applicant Pooling UI definitions', () => {
     expect(overallAverage.toFixed(2)).toBe('86.70');
   });
 
-  it('validates verbatim DepEd executive application constants and 12 required documents', () => {
+  it('validates verbatim DepEd executive application constants and 13 required documents', () => {
     // 4 executive positions
     expect(EXECUTIVE_POSITIONS).toHaveLength(4);
     expect(EXECUTIVE_POSITIONS.map(p => p.code)).toEqual(['RD', 'ARD', 'SDS', 'ASDS']);
@@ -116,8 +117,8 @@ describe('Applicant Pooling UI definitions', () => {
     expect(DESIGNATION_PRESETS[2]).toBe('N/A');
     expect(DESIGNATION_PRESETS[3]).toBe('Other');
 
-    // 12 Required Documents (Item 11 requires both PDF and Word attachments)
-    expect(REQUIRED_DOCUMENTS).toHaveLength(12);
+    // 13 Required Documents (Item 11 requires both PDF and Word attachments)
+    expect(REQUIRED_DOCUMENTS).toHaveLength(13);
     expect(REQUIRED_DOCUMENTS[0].key).toBe('letter_of_intent');
     expect(REQUIRED_DOCUMENTS[1].key).toBe('pds');
     expect(REQUIRED_DOCUMENTS[9].key).toBe('id_picture');
@@ -135,6 +136,23 @@ describe('Applicant Pooling UI definitions', () => {
     expect(isDocumentComplete(profileDoc, [samplePdf])).toBe(false);
     expect(isDocumentComplete(profileDoc, [sampleWord])).toBe(false);
     expect(isDocumentComplete(profileDoc, [samplePdf, sampleWord])).toBe(true);
+
+    // Item 8 has separate upload boxes; CESPES alone does not complete it, older single-key files do
+    const performanceDoc = REQUIRED_DOCUMENTS[7];
+    expect(performanceDoc.key).toBe('performance_eval');
+    expect(performanceDoc.parts.map(p => p.key)).toEqual(['ipcrf_opcrf', 'cespes', 'performance_evaluation_record']);
+    expect(isCardComplete(performanceDoc, {})).toBe(false);
+    expect(isCardComplete(performanceDoc, { cespes: [samplePdf] })).toBe(false);
+    expect(isCardComplete(performanceDoc, { ipcrf_opcrf: samplePdf })).toBe(true);
+    // Each applicant type only counts its own boxes
+    expect(isCardComplete(performanceDoc, { performance_evaluation_record: [samplePdf] })).toBe(false);
+    expect(isCardComplete(performanceDoc, { performance_evaluation_record: [samplePdf] }, true)).toBe(true);
+    expect(isCardComplete(performanceDoc, { ipcrf_opcrf: samplePdf }, true)).toBe(false);
+    expect(isCardComplete(performanceDoc, { performance_eval: samplePdf })).toBe(true);
+
+    // Item 12: Abstract of Innovations is required
+    expect(REQUIRED_DOCUMENTS[11].key).toBe('innovations');
+    expect(REQUIRED_DOCUMENTS[11].required).toBe(true);
 
     // formatContactNumber helper
     expect(formatContactNumber('09171234567')).toBe('0917-123-4567');

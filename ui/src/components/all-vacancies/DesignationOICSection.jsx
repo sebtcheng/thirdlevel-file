@@ -82,29 +82,29 @@ const DesignationOICSection = ({
     };
 
     return (
-        <div className="bg-white border-2 border-slate-200 rounded-card p-6 md:p-8 space-y-6 shadow-sm">
+        <div className="bg-white border-2 border-brand-800 rounded-lg p-5 lg:p-6 space-y-6 shadow-none">
             <div className="border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-2">
                     <FiBriefcase className="text-brand-800" size={20} />
-                    <h3 className="text-base font-black text-brand-800 uppercase tracking-wide">
+                    <h3 className="text-[15px] font-black text-brand-800 uppercase tracking-[0.05em]">
                         3. Third Level Designation & OIC Assignment
                     </h3>
                 </div>
-                <p className="text-xs font-semibold text-slate-500 mt-1">
+                <p className="text-[13px] font-semibold text-slate-500 mt-1">
                     Current executive designation or interim officer-in-charge responsibilities within DepEd or affiliated agencies.
                 </p>
             </div>
 
             {/* Gating question */}
             <div className="space-y-3">
-                <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1">
+                <label className="block text-[13px] font-semibold leading-4 text-heading mb-1">
                     Are you currently assigned to a third level position? <span className="text-rose-500">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-3 max-w-xs">
                     {['Yes', 'No'].map((option) => (
                         <label
                             key={option}
-                            className={`flex items-center gap-3 p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
+                            className={`flex items-center gap-3 p-3.5 rounded-lg border-2 cursor-pointer transition-all ${
                                 designationData.is_assigned_third_level === option
                                     ? 'bg-blue-50/70 border-brand-800 text-brand-800 shadow-sm'
                                     : 'border-slate-200 hover:bg-slate-50 text-slate-700'
@@ -118,7 +118,7 @@ const DesignationOICSection = ({
                                 onChange={handleAssignedChange}
                                 className="text-brand-800 focus:ring-brand-800"
                             />
-                            <span className="text-xs font-bold">{option}</span>
+                            <span className="text-[15px] font-bold">{option}</span>
                         </label>
                     ))}
                 </div>
@@ -127,14 +127,14 @@ const DesignationOICSection = ({
             {isAssigned && (<>
             {/* Current Designation to Third Level */}
             <div className="space-y-3">
-                <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1">
+                <label className="block text-[13px] font-semibold leading-4 text-heading mb-1">
                     In what capacity are you assigned? <span className="text-rose-500">*</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
                     {['Officer-in-Charge (OIC)', 'Full-Fledged'].map((option) => (
                         <label
                             key={option}
-                            className={`flex items-center gap-3 p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
+                            className={`flex items-center gap-3 p-3.5 rounded-lg border-2 cursor-pointer transition-all ${
                                 designationData.designation_capacity === option
                                     ? 'bg-blue-50/70 border-brand-800 text-brand-800 shadow-sm'
                                     : 'border-slate-200 hover:bg-slate-50 text-slate-700'
@@ -148,17 +148,17 @@ const DesignationOICSection = ({
                                 onChange={handleChange}
                                 className="text-brand-800 focus:ring-brand-800"
                             />
-                            <span className="text-xs font-bold">{option}</span>
+                            <span className="text-[15px] font-bold">{option}</span>
                         </label>
                     ))}
                 </div>
                 {fieldErrors.find((er) => er.id === 'field-designation_capacity') && (
-                    <p className="text-xs font-semibold text-danger-700">{fieldErrors.find((er) => er.id === 'field-designation_capacity').message}</p>
+                    <p className="text-[13px] font-semibold text-danger-700">{fieldErrors.find((er) => er.id === 'field-designation_capacity').message}</p>
                 )}
             </div>
 
             <div className="space-y-3">
-                <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1">
+                <label className="block text-[13px] font-semibold leading-4 text-heading mb-1">
                     What is your current designation to a third level position? <span className="text-rose-500">*</span>
                 </label>
                 <FloatingLabelInput as="select" error={fieldErrors.find((er) => er.id === 'field-current_designation_preset')?.message} label="Current Designation" icon={<FiBriefcase size={18} />} className="w-full" name="current_designation_preset" value={designationValue} onChange={handleChange}>

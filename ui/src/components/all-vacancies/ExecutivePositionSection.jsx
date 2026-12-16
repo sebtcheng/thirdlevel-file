@@ -15,15 +15,15 @@ const ExecutivePositionSection = ({
     const regError = fieldErrors.find((er) => er.id === 'timon-region')?.message || duplicateError;
 
     return (
-        <div className="bg-white border-2 border-slate-200 rounded-card p-6 md:p-8 space-y-6 shadow-sm">
+        <div className="bg-white border-2 border-brand-800 rounded-lg p-5 lg:p-6 space-y-6 shadow-none">
             <div className="border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-2">
                     <FiBriefcase className="text-brand-800" size={20} />
-                    <h3 className="text-base font-black text-brand-800 uppercase tracking-wide">
+                    <h3 className="text-[15px] font-black text-brand-800 uppercase tracking-[0.05em]">
                         1. Target Executive Designation & Region
                     </h3>
                 </div>
-                <p className="text-xs font-semibold text-slate-500 mt-1 leading-relaxed">
+                <p className="text-[13px] font-semibold text-slate-500 mt-1 leading-relaxed">
                     Select one of the four sanctioned Third Level Executive designations and your target deployment region. Submissions are processed through the general executive pool and do not require selecting an individual plantilla item.
                 </p>
             </div>

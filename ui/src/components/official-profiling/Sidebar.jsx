@@ -3,7 +3,7 @@ import { CaretRight as FiChevronRight, CheckCircle as FiCheckCircle, Lock as FiL
 import { TABS } from './constants';
 import timonLogo from '../../assets/timon_logo.png';
 
-const Sidebar = ({ completeness, dataSource, isTabCompleted, setTab, tab }) => {
+const Sidebar = ({ completeness, dataSource, isTabCompleted, setTab, tab, tabs = TABS, heading = 'Profile Sections' }) => {
   return (
     <>
                     <aside className="hidden lg:flex flex-col bg-transparent border-r border-slate-200/80 w-[260px] h-full shrink-0 pt-3 overflow-hidden">
@@ -19,9 +19,9 @@ const Sidebar = ({ completeness, dataSource, isTabCompleted, setTab, tab }) => {
                         </div>
                         {/* Navigation */}
                         <div className="p-3 flex-1 overflow-y-auto thin-scrollbar">
-                            <p className="px-3 py-1 text-[13px] font-bold text-slate-400 uppercase tracking-[0.2em]">Profile Sections</p>
+                            <p className="px-3 py-1 text-[13px] font-bold text-slate-400 uppercase tracking-[0.2em]">{heading}</p>
                             <div className="space-y-0.5">
-                                {TABS.filter(t => dataSource !== 'masterlist' || t.id !== 'application').map(t => {
+                                {tabs.filter(t => dataSource !== 'masterlist' || t.id !== 'application').map(t => {
                                     const isLocked = t.id === 'application' && completeness < 100;
                                     const active = tab === t.id;
                                     const completed = isTabCompleted(t.id);
