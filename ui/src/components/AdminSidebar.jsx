@@ -35,7 +35,7 @@ const AdminSidebar = ({ isMobileOpen, setIsMobileOpen }) => {
     return (
         <>
             {/* Desktop Spacer */}
-            <div className="hidden lg:block w-[96px] shrink-0" />
+            <div className="hidden lg:block w-[68px] shrink-0" />
 
             {/* Mobile Overlay */}
             {isMobileOpen && (
@@ -50,12 +50,16 @@ const AdminSidebar = ({ isMobileOpen, setIsMobileOpen }) => {
                 id="admin-sidebar"
                 onMouseEnter={() => setIsHovered(true)}
                 onMouseLeave={() => setIsHovered(false)}
-                style={{ background: 'linear-gradient(180deg, var(--sidebar-gradient-1) 0%, var(--sidebar-gradient-2) 55%, var(--sidebar-gradient-3) 100%)' }}
-                className={`fixed top-[72px] bottom-11 left-0 z-[100] flex shrink-0 border-r border-brand-900 flex-col pt-8 shadow-2xl transition-all duration-200 transform 
+                className={`fixed top-0 bottom-0 left-0 z-[120] flex shrink-0 flex-col bg-white border-r border-[#0B2A4A]/10 shadow-[4px_0_24px_rgba(11,42,74,0.16)] transition-all duration-200 transform 
                 ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'} 
                 lg:translate-x-0 
-                ${sidebarCollapsed ? 'w-[320px] lg:w-[96px]' : 'w-[320px]'}`
+                ${sidebarCollapsed ? 'w-[280px] lg:w-[68px]' : 'w-[280px]'}`
                 }>
+                <div className="flex h-[3px] w-full shrink-0" aria-hidden="true">
+                    <span className="flex-1 bg-brand-700" />
+                    <span className="flex-1 bg-gold" />
+                    <span className="flex-1 bg-danger-600" />
+                </div>
 
 
 
@@ -67,58 +71,58 @@ const AdminSidebar = ({ isMobileOpen, setIsMobileOpen }) => {
                     aria-controls="admin-sidebar"
                     aria-expanded={isMobileOpen}
                     title="Collapse navigation"
-                    className="lg:hidden absolute right-2 top-8 w-11 h-11 rounded-md flex items-center justify-center text-blue-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white transition-colors"
+                    className="lg:hidden absolute right-2 top-5 w-11 h-11 rounded-md flex items-center justify-center text-[#566176] hover:bg-[#0B2A4A]/5 hover:text-[#0B2A4A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0B2A4A] transition-colors"
                 >
                     <FiChevronLeft size={22} />
                 </button>
 
-                {/* LOGO */}
-                <div className={`px-6 mb-12 flex ${sidebarCollapsed ? 'lg:justify-center' : 'justify-start'}`}>
-                    <div className="flex items-center gap-4 mb-3">
-                        <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-brand-800 font-black text-xl shadow-inner border border-white/5 shrink-0 overflow-hidden">
-                            <img src={newLogo} alt="TIMON Logo" className="w-10 h-10 object-contain" />
+                {/* LOGO & BRANDING */}
+                <div className={`pt-4 pb-4 mb-4 border-b border-[#0B2A4A]/10 flex items-center ${sidebarCollapsed ? 'px-5 lg:justify-center lg:px-2' : 'px-5 justify-start'}`}>
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-full bg-white border border-[#0B2A4A]/10 flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
+                            <img src={newLogo} alt="TIMON Logo" className="w-8 h-8 object-contain" />
                         </div>
-                        <div className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${sidebarCollapsed ? 'lg:w-0 lg:opacity-0' : 'w-32 opacity-100'}`}>
-                            <h2 className="text-sm font-black text-white uppercase tracking-tight italic leading-none">TIMON</h2>
-                            <p className="text-[10px] text-blue-300 font-bold tracking-widest uppercase mt-1">Admin Workspace</p>
+                        <div className={`min-w-0 overflow-hidden transition-all duration-300 ${sidebarCollapsed ? 'lg:w-0 lg:h-0 lg:opacity-0' : 'w-auto opacity-100'}`}>
+                            <p className="font-title text-[15px] font-bold leading-tight text-[#0B2A4A]">TIMON Dashboard</p>
+                            <p className="font-body text-[11px] italic leading-tight text-[#566176] mt-0.5">Performance &amp; Monitoring Control Center</p>
                         </div>
                     </div>
                 </div>
 
-                <nav className={`flex flex-col gap-2.5 flex-1 ${sidebarCollapsed ? 'lg:px-4' : 'px-6'}`}>
+                <nav className={`flex flex-col gap-2 flex-1 ${sidebarCollapsed ? 'px-5 lg:px-2' : 'px-5'}`}>
                     <button
                         onClick={() => navigate('/home')}
                         title="Executive Dashboard"
-                        className={`relative flex items-center gap-4 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-150 ${sidebarCollapsed ? 'lg:justify-center lg:px-0 px-5' : 'px-5'} ${location.pathname === '/home' ? 'bg-white/15 text-white shadow-sm ring-1 ring-white/20' : 'text-blue-200 hover:bg-white/10 hover:text-white hover:translate-x-0.5'}`}
+                        className={`relative flex items-center gap-3.5 py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-150 ${sidebarCollapsed ? 'lg:justify-center lg:px-0 px-4' : 'px-4'} ${location.pathname === '/home' ? 'bg-[#0B2A4A]/[0.08] border border-[#0B2A4A]/10 text-[#0B2A4A] shadow-sm' : 'border border-transparent text-[#566176] hover:bg-[#0B2A4A]/[0.05] hover:text-[#0B2A4A]'}`}
                     >
-                        {location.pathname === '/home' && <span className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-gold" aria-hidden="true" />}
+                        {location.pathname === '/home' && <span className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-[#E0A800]" aria-hidden="true" />}
                         <FiGrid size={18} className="shrink-0" />
                         <span className={`whitespace-nowrap overflow-hidden transition-all duration-200 ${sidebarCollapsed ? 'lg:w-0 lg:opacity-0' : 'w-auto opacity-100'}`}>Executive Dashboard</span>
                     </button>
                     <button
                         onClick={() => navigate('/officials-registry')}
                         title="Personnel Registry"
-                        className={`relative flex items-center gap-4 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-150 ${sidebarCollapsed ? 'lg:justify-center lg:px-0 px-5' : 'px-5'} ${location.pathname === '/officials-registry' && !location.search.includes('status=For%20Approval') && !location.search.includes('status=Applications') ? 'bg-white/15 text-white shadow-sm ring-1 ring-white/20' : 'text-blue-200 hover:bg-white/10 hover:text-white hover:translate-x-0.5'}`}
+                        className={`relative flex items-center gap-3.5 py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-150 ${sidebarCollapsed ? 'lg:justify-center lg:px-0 px-4' : 'px-4'} ${location.pathname === '/officials-registry' && !location.search.includes('status=For%20Approval') && !location.search.includes('status=Applications') ? 'bg-[#0B2A4A]/[0.08] border border-[#0B2A4A]/10 text-[#0B2A4A] shadow-sm' : 'border border-transparent text-[#566176] hover:bg-[#0B2A4A]/[0.05] hover:text-[#0B2A4A]'}`}
                     >
-                        {location.pathname === '/officials-registry' && !location.search.includes('status=For%20Approval') && !location.search.includes('status=Applications') && <span className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-gold" aria-hidden="true" />}
+                        {location.pathname === '/officials-registry' && !location.search.includes('status=For%20Approval') && !location.search.includes('status=Applications') && <span className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-[#E0A800]" aria-hidden="true" />}
                         <FiUsers size={18} className="shrink-0" />
                         <span className={`whitespace-nowrap overflow-hidden transition-all duration-200 ${sidebarCollapsed ? 'lg:w-0 lg:opacity-0' : 'w-auto opacity-100'}`}>Personnel Registry</span>
                     </button>
                     <button
                         onClick={() => navigate('/officials-registry?status=For%20Approval')}
                         title="Pending Approvals"
-                        className={`relative flex items-center gap-4 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-150 ${sidebarCollapsed ? 'lg:justify-center lg:px-0 px-5' : 'px-5'} ${location.search.includes('status=For%20Approval') ? 'bg-white/15 text-white shadow-sm ring-1 ring-white/20' : 'text-blue-200 hover:bg-white/10 hover:text-white hover:translate-x-0.5'}`}
+                        className={`relative flex items-center gap-3.5 py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-150 ${sidebarCollapsed ? 'lg:justify-center lg:px-0 px-4' : 'px-4'} ${location.search.includes('status=For%20Approval') ? 'bg-[#0B2A4A]/[0.08] border border-[#0B2A4A]/10 text-[#0B2A4A] shadow-sm' : 'border border-transparent text-[#566176] hover:bg-[#0B2A4A]/[0.05] hover:text-[#0B2A4A]'}`}
                     >
-                        {location.search.includes('status=For%20Approval') && <span className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-gold" aria-hidden="true" />}
+                        {location.search.includes('status=For%20Approval') && <span className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-[#E0A800]" aria-hidden="true" />}
                         <FiCheckCircle size={18} className="shrink-0" />
                         <span className={`whitespace-nowrap overflow-hidden transition-all duration-200 ${sidebarCollapsed ? 'lg:w-0 lg:opacity-0' : 'w-auto opacity-100'}`}>Pending Approvals</span>
                     </button>
                     <button
                         onClick={() => navigate('/officials-registry?status=Applications')}
                         title="TIMON Applications"
-                        className={`relative flex items-center gap-4 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-150 ${sidebarCollapsed ? 'lg:justify-center lg:px-0 px-5' : 'px-5'} ${location.search.includes('status=Applications') ? 'bg-white/15 text-white shadow-sm ring-1 ring-white/20' : 'text-blue-200 hover:bg-white/10 hover:text-white hover:translate-x-0.5'}`}
+                        className={`relative flex items-center gap-3.5 py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-150 ${sidebarCollapsed ? 'lg:justify-center lg:px-0 px-4' : 'px-4'} ${location.search.includes('status=Applications') ? 'bg-[#0B2A4A]/[0.08] border border-[#0B2A4A]/10 text-[#0B2A4A] shadow-sm' : 'border border-transparent text-[#566176] hover:bg-[#0B2A4A]/[0.05] hover:text-[#0B2A4A]'}`}
                     >
-                        {location.search.includes('status=Applications') && <span className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-gold" aria-hidden="true" />}
+                        {location.search.includes('status=Applications') && <span className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-[#E0A800]" aria-hidden="true" />}
                         <FiBriefcase size={18} className="shrink-0" />
                         <span className={`whitespace-nowrap overflow-hidden transition-all duration-200 ${sidebarCollapsed ? 'lg:w-0 lg:opacity-0' : 'w-auto opacity-100'}`}>TIMON Applications</span>
                     </button>
@@ -126,18 +130,18 @@ const AdminSidebar = ({ isMobileOpen, setIsMobileOpen }) => {
                         <button
                             onClick={() => navigate('/control-center')}
                             title="Control Center"
-                            className={`relative flex items-center gap-4 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-150 ${sidebarCollapsed ? 'lg:justify-center lg:px-0 px-5' : 'px-5'} ${location.pathname === '/control-center' ? 'bg-white/15 text-white shadow-sm ring-1 ring-white/20' : 'text-blue-200 hover:bg-white/10 hover:text-white hover:translate-x-0.5'}`}
+                            className={`relative flex items-center gap-3.5 py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-150 ${sidebarCollapsed ? 'lg:justify-center lg:px-0 px-4' : 'px-4'} ${location.pathname === '/control-center' ? 'bg-[#0B2A4A]/[0.08] border border-[#0B2A4A]/10 text-[#0B2A4A] shadow-sm' : 'border border-transparent text-[#566176] hover:bg-[#0B2A4A]/[0.05] hover:text-[#0B2A4A]'}`}
                         >
-                            {location.pathname === '/control-center' && <span className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-gold" aria-hidden="true" />}
+                            {location.pathname === '/control-center' && <span className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-[#E0A800]" aria-hidden="true" />}
                             <FiSettings size={18} className="shrink-0" />
                             <span className={`whitespace-nowrap overflow-hidden transition-all duration-200 ${sidebarCollapsed ? 'lg:w-0 lg:opacity-0' : 'w-auto opacity-100'}`}>Control Center</span>
                         </button>
                     )}
                 </nav>
 
-                <div className={`border-t border-blue-800/50 mt-auto flex flex-col gap-4 ${sidebarCollapsed ? 'lg:p-4' : 'p-8'}`}>
+                <div className={`border-t border-[#0B2A4A]/10 mt-auto flex flex-col gap-4 ${sidebarCollapsed ? 'lg:p-3 p-6' : 'p-6'}`}>
                     <div className={`overflow-hidden transition-all duration-300 ${sidebarCollapsed ? 'lg:h-0 lg:opacity-0' : 'h-6 opacity-100'}`}>
-                        <p className="text-[9px] font-black text-blue-400/50 uppercase tracking-[0.2em] text-center whitespace-nowrap">Department of Education</p>
+                        <p className="text-[9px] font-black text-[#566176] uppercase tracking-[0.2em] text-center whitespace-nowrap">Department of Education</p>
                     </div>
                 </div>
             </div>

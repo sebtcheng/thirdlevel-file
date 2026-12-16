@@ -10,9 +10,8 @@ import { apiUrl } from '../utils/api';
 import { formatPositionTitle } from '../utils/officialsUtils';
 import sgMap from '../utils/sgMap.json';
 import ReassignOfficialModal from '../components/ReassignOfficialModal';
-import { DataControls, ApprovalTabs, StatsCards, ContentArea, IncumbencyModal, ActionModal, ApplicantSubmissionsTable, THIRD_LEVEL_POSITIONS } from '../components/officials-registry';
+import { DataControls, StatsCards, ContentArea, IncumbencyModal, ActionModal, ApplicantSubmissionsTable, THIRD_LEVEL_POSITIONS } from '../components/officials-registry';
 import FloatingLabelInput from '../components/forms/FloatingLabelInput.jsx';
-import PageHeaderCard from '../components/PageHeaderCard.jsx';
 import AdminLayout from '../components/layout/AdminLayout.jsx';
 // Hero header text follows the active registry tab.
 const REGISTRY_HEADERS = {
@@ -995,58 +994,50 @@ const OfficialsRegistry = () => {
 
     const tableColumns = useMemo(() => ([
         {
+            key: 'name',
+            label: 'Official Profile',
+            value: (item) => `${item.first_name || 'VACANT POSITION'} ${item.last_name || ''}`,
+            filterValue: (item) => item.first_name ? `${item.first_name} ${item.last_name || ''}`.trim() : 'VACANT POSITION'
+        },
+        {
             key: 'region',
             label: 'Region',
-            width: 'w-[9%]',
             value: (item) => getOfficialRegion(item),
             filterValue: (item) => getOfficialRegion(item)
         },
         {
             key: 'division',
             label: isCentralOfficeView ? 'Strand' : 'Division',
-            width: 'w-[13%]',
             value: (item) => (item.region || getOfficialRegion(item)) === 'Central Office' ? (item.strand || item.division || item.office || '') : (item.division || item.office || ''),
             filterValue: (item) => (item.region || getOfficialRegion(item)) === 'Central Office' ? (item.strand || item.division || item.office || 'No Division') : (item.division || item.office || 'No Division')
         },
         {
-            key: 'name',
-            label: 'Official Profile',
-            width: 'w-[22%]',
-            value: (item) => `${item.first_name || 'VACANT POSITION'} ${item.last_name || ''}`,
-            filterValue: (item) => item.first_name ? `${item.first_name} ${item.last_name || ''}`.trim() : 'VACANT POSITION'
-        },
-        {
             key: 'profile_completion',
             label: 'Profile Completion',
-            width: 'w-[14%]',
             value: (item) => item.profile_completion != null ? `${item.profile_completion}%` : '—',
             filterValue: (item) => item.profile_completion != null ? `${item.profile_completion}%` : '—'
         },
         {
             key: 'position_title',
             label: 'Position',
-            width: 'w-[16%]',
             value: (item) => (item.position_title || '').replace(/^(OIC\s*-\s*|OIC\s+)/i, '').replace(/\s*\(?OIC\)?\s*$/i, '').trim() || '',
             filterValue: (item) => (item.position_title || 'Unassigned').replace(/^(OIC\s*-\s*|OIC\s+)/i, '').replace(/\s*\(?OIC\)?\s*$/i, '').trim() || 'Unassigned'
         },
         {
             key: 'designation',
             label: 'Designation',
-            width: 'w-[11%]',
             value: (item) => (item.designation || '').replace(/^(OIC\s*-\s*|OIC\s+)/i, '').replace(/\s*\(?OIC\)?\s*$/i, '').trim() || '',
             filterValue: (item) => (item.designation || 'No Designation').replace(/^(OIC\s*-\s*|OIC\s+)/i, '').replace(/\s*\(?OIC\)?\s*$/i, '').trim() || 'No Designation'
         },
         {
             key: 'is_oic',
             label: 'OIC',
-            width: 'w-[5%]',
             value: (item) => (item.is_oic || (item.designation && item.designation.toUpperCase().includes('OIC'))) ? 'Yes' : 'No',
             filterValue: (item) => (item.is_oic || (item.designation && item.designation.toUpperCase().includes('OIC'))) ? 'Yes' : 'No'
         },
         {
             key: 'status',
             label: 'Status',
-            width: 'w-[10%]',
             value: (item) => item.status === 'Vacated' ? 'Vacant' : (item.status || ''),
             filterValue: (item) => item.status === 'Vacated' ? 'Vacant' : (item.status || 'Unknown')
         }
@@ -1248,38 +1239,57 @@ const OfficialsRegistry = () => {
         }
     };
 
+    const approvalKpis = useMemo(() => {
+        const pendingRows = officials.filter(o => o.status === 'For Approval');
+        const rejectedRows = officials.filter(o => o.status === 'Rejected');
+        return {
+            pendingCount: statusTab === 'For Approval' ? totalRecords : pendingRows.length,
+            completeCount: pendingRows.filter(o => Math.round(o.profile_completion || 0) >= 100).length,
+            incompleteCount: pendingRows.filter(o => Math.round(o.profile_completion || 0) < 100 || !o.position_title || o.position_title === 'Unassigned').length,
+            rejectedCount: statusTab === 'Rejected' ? totalRecords : rejectedRows.length,
+        };
+    }, [officials, statusTab, totalRecords]);
+
+    const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+    const [applicationsFilterCount, setApplicationsFilterCount] = useState(0);
+    const activeFilterCount = [
+        searchTerm.trim() !== '',
+        levelFilter !== 'All',
+        regionFilter !== 'All',
+        strandFilter !== 'All',
+        officeFilter !== 'All',
+        designationFilter !== 'All',
+        positionFilter !== 'All',
+    ].filter(Boolean).length;
+
     return (
         <PageTransition>
-            <AdminLayout>
+            <AdminLayout
+                pageTitle={REGISTRY_HEADERS[statusTab]?.title ?? REGISTRY_HEADERS.default.title}
+                pageSubtitle={REGISTRY_HEADERS[statusTab]?.subtitle ?? REGISTRY_HEADERS.default.subtitle}
+                onToggleFilters={() => setIsFilterDrawerOpen(v => !v)}
+                isFilterOpen={isFilterDrawerOpen}
+                activeFilterCount={statusTab === 'Applications' ? applicationsFilterCount : activeFilterCount}
+            >
                 
                 <div className="flex-1 flex flex-col min-w-0 relative bg-transparent">
-                    {/* TOP NAVIGATION BAR */}
-                    <PageHeaderCard title={REGISTRY_HEADERS[statusTab]?.title ?? REGISTRY_HEADERS.default.title} subtitle={REGISTRY_HEADERS[statusTab]?.subtitle ?? REGISTRY_HEADERS.default.subtitle}>
-<div className="flex items-center gap-6">
-                            <div className="hidden md:flex flex-col items-end">
-                                <span className="text-[15px] font-medium text-heading leading-tight">
-                                    {user?.first_name ? `${user.first_name} ${user.last_name || ''}` : 'System Admin'}
-                                </span>
-                                <span className="text-[13px] text-secondary">
-                                    {user?.role || 'Central Office'}
-                                </span>
-                            </div>
-                        </div>
-</PageHeaderCard>
 
                     <main className="flex-1 px-8 pb-8 pt-6 w-full dashboard-theme !bg-transparent">
-                        {/* APPROVAL / REJECTED / APPLICATIONS TABS */}
-                        <ApprovalTabs navigate={navigate} officials={officials} statusTab={statusTab} />
-
                         {statusTab === 'Applications' ? (
-                            <ApplicantSubmissionsTable token={token} isCentralOffice={isCentralOfficeView} />
+                            <ApplicantSubmissionsTable
+                                token={token}
+                                isCentralOffice={isCentralOfficeView}
+                                isFilterOpen={isFilterDrawerOpen}
+                                onCloseFilters={() => setIsFilterDrawerOpen(false)}
+                                onFilterCountChange={setApplicationsFilterCount}
+                            />
                         ) : (
                             <>
-                                {/* UNIFIED DATA CONTROLS TAB */}
-                                <DataControls dependentOffices={dependentOffices} designationFilter={designationFilter} designations={designations} levelFilter={levelFilter} officeFilter={officeFilter} oicOnly={oicOnly} positionFilter={positionFilter} regionFilter={regionFilter} searchTerm={searchTerm} setActiveTab={setActiveTab} setDesignationFilter={setDesignationFilter} setLevelFilter={setLevelFilter} setOfficeFilter={setOfficeFilter} setOicOnly={setOicOnly} setPositionFilter={setPositionFilter} setRegionFilter={setRegionFilter} setSearchTerm={setSearchTerm} setStrandFilter={setStrandFilter} setTableFilters={setTableFilters} setViewMode={setViewMode} strandFilter={strandFilter} strands={strands} tabPositions={tabPositions} viewMode={viewMode} />
+                                {/* SLIDE-OVER FILTER DRAWER */}
+                                <DataControls isOpen={isFilterDrawerOpen} onClose={() => setIsFilterDrawerOpen(false)} dependentOffices={dependentOffices} designationFilter={designationFilter} designations={designations} levelFilter={levelFilter} officeFilter={officeFilter} oicOnly={oicOnly} positionFilter={positionFilter} regionFilter={regionFilter} searchTerm={searchTerm} setActiveTab={setActiveTab} setDesignationFilter={setDesignationFilter} setLevelFilter={setLevelFilter} setOfficeFilter={setOfficeFilter} setOicOnly={setOicOnly} setPositionFilter={setPositionFilter} setRegionFilter={setRegionFilter} setSearchTerm={setSearchTerm} setStrandFilter={setStrandFilter} setTableFilters={setTableFilters} setViewMode={setViewMode} strandFilter={strandFilter} strands={strands} tabPositions={tabPositions} viewMode={viewMode} />
 
                                 {/* STATS CARDS */}
-                                <StatsCards activeTab={activeTab} kpiCounts={kpiCounts} setActiveTab={setActiveTab} setLevelFilter={setLevelFilter} setOfficeFilter={setOfficeFilter} setPositionFilter={setPositionFilter} setRegionFilter={setRegionFilter} setStatusTab={setStatusTab} setStrandFilter={setStrandFilter} statusTab={statusTab} />
+                                <StatsCards activeTab={activeTab} approvalKpis={approvalKpis} kpiCounts={kpiCounts} navigate={navigate} setActiveTab={setActiveTab} setLevelFilter={setLevelFilter} setOfficeFilter={setOfficeFilter} setPositionFilter={setPositionFilter} setRegionFilter={setRegionFilter} setStatusTab={setStatusTab} setStrandFilter={setStrandFilter} statusTab={statusTab} />
 
                                 {/* MAIN CONTENT AREA */}
                                 <ContentArea StatusBadge={StatusBadge} currentPage={currentPage} directoryGroups={directoryGroups} getOfficialRegion={getOfficialRegion} handleOpenReassignModal={handleOpenReassignModal} handlePositionClick={handlePositionClick} handleRegistrationAction={handleRegistrationAction} handleSort={handleSort} handleToggleTestAccount={handleToggleTestAccount} loading={loading} navigate={navigate} officials={officials} openActionModal={openActionModal} pageButtons={pageButtons} pageCount={pageCount} pageSize={pageSize} pagedRecords={pagedRecords} setCurrentPage={setCurrentPage} setTableFilters={setTableFilters} sortConfig={sortConfig} tableColumns={tableColumns} tableFilterOptions={tableFilterOptions} tableFilters={tableFilters} totalRecords={totalRecords} user={user} viewMode={viewMode} />
@@ -1303,13 +1313,6 @@ const OfficialsRegistry = () => {
                         onRefresh={fetchOfficials}
                         token={token}
                     />
-
-                    <footer className="mt-auto p-12 text-center bg-white border-t-2 border-slate-100 flex flex-col items-center gap-6">
-                        <div className="space-y-1">
-                            <p className="text-slate-400 text-[13.5px] font-black uppercase tracking-[0.3em]">© 2026 Department of Education • InsightEd Nexus Portal</p>
-                            <p className="text-[12px] font-bold text-slate-300 uppercase tracking-widest italic">Strictly for Personnel Division Administrative Use Only</p>
-                        </div>
-                    </footer>
                 </div>
             </AdminLayout>
         </PageTransition>

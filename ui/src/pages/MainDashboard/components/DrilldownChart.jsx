@@ -1,12 +1,9 @@
 import React from 'react';
-import { MantineProvider } from '@mantine/core';
-import { BarChart } from '@mantine/charts';
 
-// Same three groups and colors as the heat map below and the staffing donut.
-const STAFFING_SERIES = [
-  { name: 'regular', label: 'Regular', color: 'var(--color-success-700)' },
-  { name: 'oic', label: 'OIC', color: 'var(--color-gold)' },
-  { name: 'vacant', label: 'Vacant', color: 'var(--color-danger-700)' }
+const SEGMENT_DEFS = [
+  { key: 'regular', label: 'Regular', color: 'var(--color-success-700)' },
+  { key: 'oic', label: 'OIC', color: 'var(--color-gold)' },
+  { key: 'vacant', label: 'Vacant', color: 'var(--color-danger-700)' }
 ];
 
 const DrilldownChart = ({
@@ -31,50 +28,45 @@ const DrilldownChart = ({
     const data = groupNames
       .map((gName) => ({ name: gName, ...groups[gName] }))
       .sort((a, b) => b.total - a.total);
+    const scaleMax = Math.max(maxTotal || 0, data[0]?.total || 1, 1);
 
     return (
-      <MantineProvider withGlobalClasses={false}>
-        <BarChart
-          h={Math.max(data.length * 40 + 60, 180)}
-          data={data}
-          dataKey="name"
-          type="stacked"
-          orientation="vertical"
-          series={STAFFING_SERIES}
-          withLegend
-          legendProps={{ verticalAlign: 'top', height: 44 }}
-          gridAxis="y"
-          strokeDasharray="0"
-          gridColor="var(--color-muted)"
-          textColor="var(--color-secondary)"
-          maxBarWidth={24}
-          yAxisProps={{ width: 170, interval: 0 }}
-          barProps={(series) => ({
-            stroke: 'var(--color-white)',
-            strokeWidth: 1,
-            // The last segment of each bar carries the row total at the bar's end.
-            ...(series.name === 'vacant' && {
-              label: ({ x, y, width, height, index }) => (
-                <text
-                  x={x + width + 8}
-                  y={y + height / 2}
-                  dominantBaseline="central"
-                  fill="var(--color-heading)"
-                  fontSize={13}
-                  fontWeight={700}
-                >
-                  {data[index]?.total}
-                </text>
-              )
-            })
-          })}
-          barChartProps={{
-            margin: { top: 0, right: 48, bottom: 0, left: 0 },
-            onClick: (state) => { if (state?.activeLabel) onRowDrill(state.activeLabel); },
-            style: { cursor: 'pointer' }
-          }}
-        />
-      </MantineProvider>
+      <div className="flex flex-col gap-0.5" role="list" aria-label={`Geographic drilldown by ${groupKey}`}>
+        {data.map((row) => (
+          <button
+            key={row.name}
+            type="button"
+            onClick={() => onRowDrill(row.name)}
+            title={`${row.name}: ${row.regular} Regular, ${row.oic} OIC, ${row.vacant} Vacant (${row.total} total) — Click to drill down`}
+            className="group flex items-center gap-2.5 rounded px-1 py-[2px] text-left transition-colors hover:bg-[#EEF2F7]/70"
+          >
+            <span className="w-[112px] shrink-0 truncate text-right font-body text-[12px] leading-tight text-[#566176] group-hover:text-[#0B2A4A]">
+              {row.name}
+            </span>
+            <div className="flex flex-1 min-w-0 items-center gap-[3px]">
+              {SEGMENT_DEFS.map((seg) => {
+                const val = row[seg.key] || 0;
+                if (val <= 0) return null;
+                const widthPct = Math.max((val / scaleMax) * 86, 0);
+                return (
+                  <span
+                    key={seg.key}
+                    className="h-[7px] rounded-full shrink-0 transition-opacity group-hover:opacity-90"
+                    style={{
+                      width: `${widthPct}%`,
+                      minWidth: '6px',
+                      backgroundColor: seg.color
+                    }}
+                  />
+                );
+              })}
+              <span className="ml-1.5 shrink-0 font-ui font-bold tabular-nums text-[12px] leading-tight text-[#0B2A4A]">
+                {row.total}
+              </span>
+            </div>
+          </button>
+        ))}
+      </div>
     );
   }
 

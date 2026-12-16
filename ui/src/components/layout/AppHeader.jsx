@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bank, CaretDown, Gear, List, Moon, SignOut } from '@phosphor-icons/react';
+import { CaretDown, Funnel, Gear, List, Moon, SignOut } from '@phosphor-icons/react';
 import { useAuth } from '../../context/AuthContext';
 
 const initialsOf = (user) => {
@@ -10,7 +10,7 @@ const initialsOf = (user) => {
 };
 
 // Global header: blue/gold/red accent strip, product branding on the left, session user menu on the right.
-const AppHeader = ({ isNavigationOpen = false, onToggleNavigation }) => {
+const AppHeader = ({ isNavigationOpen = false, onToggleNavigation, pageTitle, pageSubtitle, onToggleFilters, isFilterOpen = false, activeFilterCount = 0 }) => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
     const [open, setOpen] = useState(false);
@@ -27,7 +27,7 @@ const AppHeader = ({ isNavigationOpen = false, onToggleNavigation }) => {
     const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'System Admin';
 
     return (
-        <header className="relative z-[110] shrink-0 border-b border-muted bg-white">
+        <header className="relative z-[110] shrink-0 border-b border-[#0B2A4A]/10 bg-white shadow-[0_4px_20px_rgba(11,42,74,0.08)]">
             <div className="flex h-[3px]" aria-hidden="true">
                 <span className="flex-1 bg-brand-700" />
                 <span className="flex-1 bg-gold" />
@@ -43,25 +43,47 @@ const AppHeader = ({ isNavigationOpen = false, onToggleNavigation }) => {
                             <List size={22} />
                         </button>
                     )}
-                    <div className={`${onToggleNavigation ? 'hidden lg:flex' : 'flex'} h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-800 text-white`}>
-                        <Bank size={20} />
-                    </div>
-                    <div className="min-w-0">
-                        <p className="truncate font-title text-[20px] font-bold leading-tight text-heading">TIMON Dashboard</p>
-                        <p className="truncate font-title text-[13px] italic leading-tight text-secondary">Performance &amp; Monitoring Control Center</p>
-                    </div>
+                    {pageTitle ? (
+                        <div className="min-w-0">
+                            <p className="truncate font-title text-[20px] font-bold leading-tight text-[#0B2A4A]">{pageTitle}</p>
+                            {pageSubtitle ? (
+                                <p className="truncate font-body text-[13px] italic leading-tight text-[#566176]">{pageSubtitle}</p>
+                            ) : null}
+                        </div>
+                    ) : null}
                 </div>
 
-                <div className="flex items-center gap-2 md:gap-4">
+                <div className="flex items-center gap-3">
+                    {onToggleFilters && (
+                        <button
+                            type="button"
+                            onClick={onToggleFilters}
+                            title="Filters"
+                            aria-label="Open filters"
+                            aria-expanded={isFilterOpen}
+                            className={`relative flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${isFilterOpen ? 'border-[#0B2A4A] bg-[#0B2A4A] text-white' : 'border-[#0B2A4A]/15 bg-white/70 text-[#566176] hover:bg-[#0B2A4A]/5 hover:text-[#0B2A4A]'}`}
+                        >
+                            <Funnel size={18} />
+                            {activeFilterCount > 0 && (
+                                <span
+                                    aria-label={`${activeFilterCount} active filters`}
+                                    className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#B42318] px-1 font-ui text-[10px] font-bold leading-none text-white"
+                                >
+                                    {activeFilterCount}
+                                </span>
+                            )}
+                        </button>
+                    )}
                     <button
                         type="button"
                         disabled
                         title="Dark mode is not available yet"
                         aria-label="Theme toggle (dark mode not available yet)"
-                        className="flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-md text-secondary opacity-60"
+                        className="flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-lg border border-[#0B2A4A]/15 bg-white/70 text-[#566176] opacity-70"
                     >
-                        <Moon size={20} />
+                        <Moon size={18} />
                     </button>
+                    <span className="hidden h-6 w-px bg-muted sm:block" aria-hidden="true" />
                     <div
                         className="relative"
                         ref={menuRef}
@@ -75,14 +97,14 @@ const AppHeader = ({ isNavigationOpen = false, onToggleNavigation }) => {
                             aria-expanded={open}
                             className="flex items-center gap-3 rounded-md px-1 py-1 hover:bg-brand-50"
                         >
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[13px] font-semibold text-brand-800">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0B2A4A] text-[13px] font-semibold text-white">
                                 {initialsOf(user)}
                             </span>
                             <span className="hidden min-w-0 text-left md:block">
-                                <span className="block truncate text-[15px] font-medium leading-tight text-heading">{fullName}</span>
-                                <span className="block truncate text-[13px] leading-tight text-secondary">{user?.role || 'Central Office'}</span>
+                                <span className="block truncate font-ui text-[14px] font-bold leading-tight text-[#0B2A4A]">{fullName}</span>
+                                <span className="block truncate font-body text-[12.5px] leading-tight text-[#566176]">{user?.role || 'Central Office'}</span>
                             </span>
-                            <CaretDown size={14} className={`text-secondary transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
+                            <CaretDown size={14} className={`text-[#566176] transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
                         </button>
                         {open ? (
                             <div className="absolute right-0 top-full w-48 pt-2">

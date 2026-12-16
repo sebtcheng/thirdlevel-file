@@ -163,7 +163,16 @@ export const REQUIRED_DOCUMENTS = [
         binaryKey: 'performance_eval_binary_id',
         nameKey: 'performance_eval_filename',
         label: '8. Performance Evaluation Records',
-        instruction: 'CESPES, OPCRF, or IPCRF for the last rating period (PDF only)',
+        instruction: 'Based on your Profile & Designation (PDF only)',
+        // Applicants only see the parts for their type (DepEd or external).
+        // Each part is its own upload box, saved under its own doc_type. `key` above only holds
+        // files from applications submitted before the parts existed.
+        multiple: true,
+        parts: [
+            { key: 'ipcrf_opcrf', external: false, group: 'For DepEd applicants', label: 'IPCRF/OPCRF (FY 2025)', completes: true },
+            { key: 'cespes', external: false, group: 'For DepEd applicants', label: 'CESPES (3 previous semesters), if applicable', multiple: true, maxFiles: 3 },
+            { key: 'performance_evaluation_record', external: true, group: 'For external applicants', label: 'Any performance evaluation record (2025)', multiple: true, maxFiles: 2, completes: true }
+        ].map(part => ({ ...part, parentKey: 'performance_eval', accept: '.pdf,application/pdf', isPdf: true })),
         accept: '.pdf,application/pdf',
         isPdf: true,
         required: true
@@ -172,8 +181,8 @@ export const REQUIRED_DOCUMENTS = [
         key: 'self_certification',
         binaryKey: 'self_certification_binary_id',
         nameKey: 'self_certification_filename',
-        label: '9. Self-Certification of Pending Charges',
-        instruction: 'Self-certification of pending administrative/civil/criminal charges notarized (PDF only)',
+        label: '9. Self-Certification',
+        instruction: 'Self-certification disclosing all administrative/civil/criminal charges, if there are any, together with the executive summary of pending cases, copies of complaints, counter-affidavits, and other supporting documents',
         accept: '.pdf,application/pdf',
         isPdf: true,
         required: true
@@ -182,8 +191,8 @@ export const REQUIRED_DOCUMENTS = [
         key: 'id_picture',
         binaryKey: 'id_picture_binary_id',
         nameKey: 'id_picture_filename',
-        label: '10. ID Picture (Passport size)',
-        instruction: 'Recent passport-sized colored photo with white background (JPG/PNG/WebP only)',
+        label: '10. ID Picture (2x2)',
+        instruction: 'Recent 2x2-sized colored photo with white background (JPG/PNG/WebP only)',
         accept: 'image/jpeg,image/png,image/webp',
         isImage: true,
         required: true
@@ -202,10 +211,20 @@ export const REQUIRED_DOCUMENTS = [
         required: true
     },
     {
+        key: 'innovations',
+        binaryKey: 'innovations_binary_id',
+        nameKey: 'innovations_filename',
+        label: '12. Abstract of Innovations',
+        instruction: 'Abstract of Innovations, project documentation, or any proof of implementation highlighting specific contribution, including narrative of its impact (PDF only)',
+        accept: '.pdf,application/pdf',
+        isPdf: true,
+        required: true
+    },
+    {
         key: 'other_documents',
         binaryKey: 'other_documents_binary_id',
         nameKey: 'other_documents_filename',
-        label: '12. Other Relevant Documents',
+        label: '13. Other Relevant Documents',
         instruction: 'Any other credentials, special orders, or supporting documents (PDF only)',
         accept: '.pdf,application/pdf',
         isPdf: true,
@@ -234,6 +253,15 @@ export const isDocumentComplete = (docConfig, attached) => {
     }
     return Boolean(attached);
 };
+
+// The upload boxes of a card that apply to this applicant type.
+export const getDocumentParts = (doc, isExternal) =>
+    doc.parts?.filter(part => part.external === Boolean(isExternal));
+
+// Same check for a whole card: one with parts is done once its main part has a file.
+export const isCardComplete = (doc, documents, isExternal = false) =>
+    isDocumentComplete(doc, documents[doc.key])
+    || Boolean(getDocumentParts(doc, isExternal)?.some(part => part.completes && isDocumentComplete(part, documents[part.key])));
 
 export const formatContactNumber = (val) => {
     const digits = (val || '').replace(/\D/g, '').slice(0, 11);
