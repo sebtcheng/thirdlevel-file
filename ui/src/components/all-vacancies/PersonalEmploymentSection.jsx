@@ -127,15 +127,15 @@ const PersonalEmploymentSection = ({
     };
 
     return (
-        <div className="bg-white border-2 border-slate-200 rounded-card p-6 md:p-8 space-y-6 shadow-sm">
+        <div className="bg-white border-2 border-brand-800 rounded-lg p-5 lg:p-6 space-y-6 shadow-none">
             <div className="border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-2">
                     <FiUser className="text-brand-800" size={20} />
-                    <h3 className="text-base font-black text-brand-800 uppercase tracking-wide">
+                    <h3 className="text-[15px] font-black text-brand-800 uppercase tracking-[0.05em]">
                         2. Personal Details & Current Employment
                     </h3>
                 </div>
-                <p className="text-xs font-semibold text-slate-500 mt-1">
+                <p className="text-[13px] font-semibold text-slate-500 mt-1">
                     Official personal identity and current plantilla assignment in accordance with DepEd executive guidelines.
                 </p>
             </div>
@@ -171,12 +171,12 @@ const PersonalEmploymentSection = ({
                             styles={{ input: { height: 44, fontSize: 15, borderRadius: 6 } }}
                         />
                     </MantineProvider>
-                    <span className="text-[10px] text-slate-400 block mt-1">Cannot be a future date</span>
+                    <span className="text-[13px] text-slate-400 block mt-1">Cannot be a future date</span>
                 </div>
 
                 <div>
                     <FloatingLabelInput error={fieldErrors.find((er) => er.id === 'field-contact_number')?.message} label="Telephone / Contact Number" className="w-full" inputClassName="font-mono tracking-wide" type="tel" name="contact_number" value={personalData.contact_number || ''} onChange={handleContactChange} placeholder="0917-123-4567" maxLength={13} required />
-                    <span className="text-[10px] text-slate-400 block mt-1">11 digits (formatted with dashes)</span>
+                    <span className="text-[13px] text-slate-400 block mt-1">11 digits (formatted with dashes)</span>
                 </div>
             </div>
 
@@ -184,14 +184,14 @@ const PersonalEmploymentSection = ({
             <div className="space-y-4 pt-2">
                 <div>
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1.5">
-                        <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
+                        <label className="block text-[13px] font-semibold leading-4 text-heading">
                             What is your current position? <span className="text-rose-500">*</span>
                         </label>
-                        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 self-start sm:self-auto" role="group" aria-label="Applicant employment type">
+                        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1 self-start sm:self-auto" role="group" aria-label="Applicant employment type">
                             <button
                                 type="button"
                                 onClick={() => toggleExternalMode(false)}
-                                className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                                className={`px-3 py-1 rounded-lg text-[13px] font-bold transition-all ${
                                     !isExternal
                                         ? 'bg-brand-800 text-white shadow-xs'
                                         : 'text-slate-600 hover:text-slate-900'
@@ -202,7 +202,7 @@ const PersonalEmploymentSection = ({
                             <button
                                 type="button"
                                 onClick={() => toggleExternalMode(true)}
-                                className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                                className={`px-3 py-1 rounded-lg text-[13px] font-bold transition-all ${
                                     isExternal
                                         ? 'bg-brand-800 text-white shadow-xs'
                                         : 'text-slate-600 hover:text-slate-900'
@@ -212,7 +212,7 @@ const PersonalEmploymentSection = ({
                             </button>
                         </div>
                     </div>
-                    <span className="text-[11px] text-slate-500 block mb-2 font-medium">
+                    <span className="text-[13px] text-slate-500 block mb-2 font-medium">
                         [For other positions, do not abbreviate. e.g. Education Program Supervisor, Public Schools District Supervisor]
                     </span>
                     <FloatingLabelInput as="select" error={isExternal ? undefined : fieldErrors.find((er) => er.id === 'field-current_position')?.message} label="Current Position" icon={<FiBriefcase size={18} />} className="w-full" name="current_position_select" value={positionValue} onChange={handlePositionSelectChange} required>

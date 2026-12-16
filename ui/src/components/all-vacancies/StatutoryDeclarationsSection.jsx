@@ -32,15 +32,15 @@ const StatutoryDeclarationsSection = ({
     };
 
     return (
-        <div className="bg-white border-2 border-slate-200 rounded-card p-6 md:p-8 space-y-6 shadow-sm">
+        <div className="bg-white border-2 border-brand-800 rounded-lg p-5 lg:p-6 space-y-6 shadow-none">
             <div className="border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-2">
                     <FiShield className="text-brand-800" size={20} />
-                    <h3 className="text-base font-black text-brand-800 uppercase tracking-wide">
+                    <h3 className="text-[15px] font-black text-brand-800 uppercase tracking-[0.05em]">
                         6. Statutory Civil Service Background Disclosures
                     </h3>
                 </div>
-                <p className="text-xs font-semibold text-slate-500 mt-1">
+                <p className="text-[13px] font-semibold text-slate-500 mt-1">
                     Standard background disclosures required for presidential and executive appointment consideration.
                 </p>
             </div>
@@ -51,9 +51,9 @@ const StatutoryDeclarationsSection = ({
                     return (
                         <div
                             key={item.key}
-                            className="p-4 rounded-2xl bg-slate-50/70 border-2 border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                            className="p-4 rounded-lg bg-slate-50/70 border-2 border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                         >
-                            <span className="text-xs font-bold text-slate-700 max-w-xl leading-relaxed">
+                            <span className="text-[15px] font-bold text-slate-700 max-w-xl leading-relaxed">
                                 {item.label}
                             </span>
                             <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
@@ -64,7 +64,7 @@ const StatutoryDeclarationsSection = ({
                                             key={opt}
                                             type="button"
                                             onClick={() => handleToggle(item.key, opt)}
-                                            className={`px-5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+                                            className={`px-5 py-2 rounded-lg text-[13px] font-black uppercase tracking-wider transition-all ${
                                                 isSelected
                                                     ? opt === 'Yes'
                                                         ? 'bg-amber-600 text-white shadow-sm'

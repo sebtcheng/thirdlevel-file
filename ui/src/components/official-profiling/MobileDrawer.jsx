@@ -3,7 +3,7 @@ import { CheckCircle as FiCheckCircle, Lock as FiLock, ArrowRight as FiArrowRigh
 import timonLogo from '../../assets/timon_logo.png';
 import { TABS } from './constants';
 
-const MobileDrawer = ({ completeness, dataSource, isMobileMenuOpen, isTabCompleted, setIsMobileMenuOpen, setTab, tab }) => {
+const MobileDrawer = ({ completeness, dataSource, isMobileMenuOpen, isTabCompleted, setIsMobileMenuOpen, setTab, tab, tabs = TABS, heading = 'Profile Sections' }) => {
   return (
     <>
                 <AnimatePresence>
@@ -43,9 +43,9 @@ const MobileDrawer = ({ completeness, dataSource, isMobileMenuOpen, isTabComplet
                                 </div>
                                 {/* Navigation */}
                                 <div className="p-4 flex-1 overflow-y-auto">
-                                    <p className="px-3 py-2 text-[13px] font-black text-slate-400 uppercase tracking-[0.2em]">Profile Sections</p>
+                                    <p className="px-3 py-2 text-[13px] font-black text-slate-400 uppercase tracking-[0.2em]">{heading}</p>
                                     <div className="space-y-1">
-                                        {TABS.filter(t => dataSource !== 'masterlist' || t.id !== 'application').map(t => {
+                                        {tabs.filter(t => dataSource !== 'masterlist' || t.id !== 'application').map(t => {
                                             const isLocked = t.id === 'application' && completeness < 100;
                                             const active = tab === t.id;
                                             const completed = isTabCompleted(t.id);

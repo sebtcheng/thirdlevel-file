@@ -3,18 +3,18 @@ import { User as FiUser, List as FiList } from '@phosphor-icons/react';
 import { TABS } from './constants';
 import FloatingLabelInput from '../forms/FloatingLabelInput.jsx';
 
-const MobileToggleBar = ({ dataSource, isTabCompleted, setIsMobileMenuOpen, setTab, tab }) => {
+const MobileToggleBar = ({ dataSource, isTabCompleted, setIsMobileMenuOpen, setTab, tab, tabs = TABS }) => {
   return (
     <>
                         <div className="lg:hidden flex flex-col gap-2.5 bg-white/90 backdrop-blur-md border-b-2 border-slate-200 p-3.5 shadow-sm shrink-0">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
                                     <div className="w-8 h-8 rounded-lg bg-brand-800/10 flex items-center justify-center text-brand-800">
-                                        {React.createElement(TABS.find(t => t.id === tab)?.icon || FiUser, { size: 16 })}
+                                        {React.createElement(tabs.find(t => t.id === tab)?.icon || FiUser, { size: 16 })}
                                     </div>
                                     <div>
                                         <p className="text-[13px] font-bold text-slate-400 uppercase tracking-widest leading-none">Active Section</p>
-                                        <p className="text-[15px] font-black text-brand-800 uppercase tracking-wider mt-0.5">{TABS.find(t => t.id === tab)?.label}</p>
+                                        <p className="text-[15px] font-black text-brand-800 uppercase tracking-wider mt-0.5">{tabs.find(t => t.id === tab)?.label}</p>
                                     </div>
                                 </div>
                                 <button
@@ -27,7 +27,7 @@ const MobileToggleBar = ({ dataSource, isTabCompleted, setIsMobileMenuOpen, setT
                             {/* Mobile Section Selection Dropdown */}
                             <div className="w-full">
                                 <FloatingLabelInput as="select" label="Section" className="w-full" value={tab} onChange={(e) => setTab(e.target.value)}>
-                                    {TABS.filter(t => dataSource !== 'masterlist' || t.id !== 'application').map((t) => (
+                                    {tabs.filter(t => dataSource !== 'masterlist' || t.id !== 'application').map((t) => (
                                         <option key={t.id} value={t.id}>
                                             {t.label} {isTabCompleted(t.id) ? '✓' : ''}
                                         </option>

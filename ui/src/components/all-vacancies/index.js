@@ -4,7 +4,8 @@ export { default as DesignationOICSection } from './DesignationOICSection';
 export { default as EligibilitiesSection } from './EligibilitiesSection';
 export { default as TwelveDocumentsSection } from './TwelveDocumentsSection';
 export { default as StatutoryDeclarationsSection } from './StatutoryDeclarationsSection';
-export { default as FormTabs } from './FormTabs';
+export { default as ApplicationHeader } from './ApplicationHeader';
+export { default as ApplicationActionBar } from './ApplicationActionBar';
 
 // Backwards compatibility aliases
 export { default as DesignationSection } from './ExecutivePositionSection';
