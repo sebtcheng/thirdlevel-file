@@ -10,13 +10,13 @@ const controlCenterSource = fs.readFileSync(
 describe('ControlCenter layout & header wiring', () => {
   it('passes Control Center title and subtitle to AdminLayout without duplicating them in main', () => {
     expect(controlCenterSource).toContain('pageTitle="Control Center"');
-    expect(controlCenterSource).toContain('pageSubtitle="Manage public access to vacancies and application submissions."');
+    expect(controlCenterSource).toContain('pageSubtitle="Manage public access to the Application Portal and application submissions."');
     expect(controlCenterSource).not.toContain('<h1');
   });
 
-  it('renders Vacancies and Submission date range in a full-width two-column grid', () => {
+  it('renders Application Portal and Submission date range in a full-width two-column grid', () => {
     expect(controlCenterSource).toContain('grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch');
-    expect(controlCenterSource).toContain('Vacancies');
+    expect(controlCenterSource).toContain('Application Portal');
     expect(controlCenterSource).toContain('Submission date range');
     expect(controlCenterSource).toContain('Save Submission Dates');
   });

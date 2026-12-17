@@ -44,8 +44,11 @@ describe('OfficialsRegistry & ContentArea table layout', () => {
     expect(contentAreaSource).not.toContain('table-fixed');
   });
 
-  it('renders Profile Completion as a plain number without a progress bar', () => {
-    expect(contentAreaSource).not.toContain('h-2 bg-brand-50 rounded-full overflow-hidden');
+  it('renders Profile Completion as a percentage with a matching progress bar', () => {
+    expect(contentAreaSource).toContain('Math.min(100, Math.max(0, Math.round(item.profile_completion)))');
+    expect(contentAreaSource).toContain('{pct}%');
+    expect(contentAreaSource).toContain('h-2 bg-brand-50 rounded-full overflow-hidden');
+    expect(contentAreaSource).toContain('style={{ width: `${pct}%` }}');
   });
 
   it('enables multi-line cell wrapping and constrains header select widths', () => {
