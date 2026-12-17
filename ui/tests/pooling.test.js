@@ -151,7 +151,7 @@ describe('Applicant Pooling UI definitions', () => {
     expect(REQUIRED_DOCUMENTS[10].multiple).toBe(true);
     expect(REQUIRED_DOCUMENTS[10].isPdf).toBe(true);
     expect(REQUIRED_DOCUMENTS[10].isWord).toBe(true);
-    expect(REQUIRED_DOCUMENTS[10].templateUrl).toBe('https://tinyurl.com/3rdLevelForms');
+    expect(REQUIRED_DOCUMENTS[10].generated).toBe(true);
 
     const profileDoc = REQUIRED_DOCUMENTS[10];
     const samplePdf = { file_name: 'profile.pdf', mime_type: 'application/pdf' };

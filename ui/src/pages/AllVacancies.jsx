@@ -24,6 +24,9 @@ import {
     hasStatutoryYes,
     isCardComplete,
     isDocumentComplete,
+    buildProfileHeader,
+    headerSignature,
+    clearProfileDraft,
     formatContactNumber
 } from '../components/all-vacancies';
 
@@ -98,6 +101,8 @@ const AllVacancies = () => {
         case_documents: null
     });
     const [uploadingDoc, setUploadingDoc] = useState({});
+    // Answers behind the generated Applicant Profile files (document 11); null until they are saved.
+    const [profileAnswers, setProfileAnswers] = useState(null);
 
     // Step 6: Statutory Background Disclosures
     const [statutoryData, setStatutoryData] = useState({
@@ -134,6 +139,11 @@ const AllVacancies = () => {
 
     const isExternal = Boolean(personalData.is_external) || personalData.plantilla_region === 'External';
 
+    // The generated files are outdated when the details they were created from have changed since.
+    const profileHeader = buildProfileHeader({ appliedPosition, personalData });
+    const profileOutdated = !isReadOnly && profileAnswers?.signature !== headerSignature(profileHeader);
+    const isRequiredDocumentDone = (doc) => isCardComplete(doc, documents, isExternal) && !(doc.generated && profileOutdated);
+
     // Tab definitions
     const tabs = [
         {
@@ -152,7 +162,7 @@ const AllVacancies = () => {
             id: 'documents',
             label: 'Document Uploads',
             icon: FiUploadCloud,
-            isComplete: isReadOnly || REQUIRED_DOCUMENTS.filter(d => d.required).every(d => isCardComplete(d, documents, isExternal))
+            isComplete: isReadOnly || REQUIRED_DOCUMENTS.filter(d => d.required).every(isRequiredDocumentDone)
         }
     ];
 
@@ -171,7 +181,7 @@ const AllVacancies = () => {
             ? [designationData.designation_capacity, designationData.current_designation_preset && designationData.current_designation_preset !== 'N/A']
             : []),
         ...(needsCaseDocuments ? [caseDocumentsComplete] : []),
-        ...REQUIRED_DOCUMENTS.filter(d => d.required).map(d => isCardComplete(d, documents, isExternal))
+        ...REQUIRED_DOCUMENTS.filter(d => d.required).map(isRequiredDocumentDone)
     ];
     const completeness = Math.round((requiredItems.filter(Boolean).length / requiredItems.length) * 100);
 
@@ -449,12 +459,12 @@ const AllVacancies = () => {
         }
 
         // 4. Validate Tab 3: Required Documents
-        const missingDocs = REQUIRED_DOCUMENTS.filter(doc => doc.required && !isCardComplete(doc, documents, isExternal));
+        const missingDocs = REQUIRED_DOCUMENTS.filter(doc => doc.required && !isRequiredDocumentDone(doc));
         if (missingDocs.length > 0) {
             setActiveTab('documents');
             Swal.fire({
                 title: 'Required Documents Missing',
-                html: `<div class="text-left text-xs space-y-1"><p class="font-bold text-slate-700">Please attach the following required documents:</p><ul class="list-disc pl-5 text-rose-600">${missingDocs.map(d => `<li>${d.label}</li>`).join('')}</ul></div>`,
+                html: `<div class="text-left text-xs space-y-1"><p class="font-bold text-slate-700">Please complete the following required documents:</p><ul class="list-disc pl-5 text-rose-600">${missingDocs.map(d => `<li>${d.label}</li>`).join('')}</ul></div>`,
                 icon: 'warning',
                 confirmButtonColor: 'var(--color-brand-800)'
             });
@@ -493,7 +503,8 @@ const AllVacancies = () => {
                         effective_designation: effectiveDesignation
                     },
                     eligibilities: eligibilityData,
-                    statutory_declarations: statutoryData
+                    statutory_declarations: statutoryData,
+                    applicant_profile: profileAnswers
                 },
                 document_attachments: documentAttachments
             };
@@ -529,6 +540,7 @@ const AllVacancies = () => {
             }
 
             setSubmittedApplication(data.data);
+            clearProfileDraft(user);
             setCandidateHistory(prev => [
                 {
                     id: data.data?.id,
@@ -833,6 +845,12 @@ const AllVacancies = () => {
                                                     readOnly={isReadOnly}
                                                     isExternal={isExternal}
                                                     applicationId={applicationId || submittedApplication?.id || null}
+                                                    applicantProfile={{
+                                                        header: profileHeader,
+                                                        formData: { personalData, designationData, eligibilityData },
+                                                        outdated: profileOutdated,
+                                                        onSaved: setProfileAnswers
+                                                    }}
                                                 />
 
                                                 {!isReadOnly && (

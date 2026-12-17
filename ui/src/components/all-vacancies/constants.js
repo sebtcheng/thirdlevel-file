@@ -202,12 +202,12 @@ export const REQUIRED_DOCUMENTS = [
         binaryKey: 'applicant_profile_doc_binary_id',
         nameKey: 'applicant_profile_doc_filename',
         label: '11. Accomplished Applicant Profile',
-        instruction: 'Accomplished PDF and Word-format (.doc/.docx) templates from https://tinyurl.com/3rdLevelForms',
+        instruction: 'Filled in here using your application details. The PDF and Word files are created for you.',
+        generated: true,
         accept: '.pdf,application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         isPdf: true,
         isWord: true,
         multiple: true,
-        templateUrl: 'https://tinyurl.com/3rdLevelForms',
         required: true
     },
     {

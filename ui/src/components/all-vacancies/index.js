@@ -12,3 +12,5 @@ export { default as DesignationSection } from './ExecutivePositionSection';
 export { default as StatutoryAndDocsSection } from './StatutoryDeclarationsSection';
 
 export * from './constants';
+export { buildProfileHeader, headerSignature } from './applicantProfile.js';
+export { clearProfileDraft } from './ApplicantProfileEditor.jsx';
