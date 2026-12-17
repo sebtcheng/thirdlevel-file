@@ -19,8 +19,11 @@ import {
     ApplicationActionBar,
     EXECUTIVE_POSITIONS,
     REQUIRED_DOCUMENTS,
+    CASE_DOCUMENTS,
     getDocumentParts,
+    hasStatutoryYes,
     isCardComplete,
+    isDocumentComplete,
     formatContactNumber
 } from '../components/all-vacancies';
 
@@ -91,7 +94,8 @@ const AllVacancies = () => {
         id_picture: null,
         applicant_profile_doc: null,
         innovations: null,
-        other_documents: null
+        other_documents: null,
+        case_documents: null
     });
     const [uploadingDoc, setUploadingDoc] = useState({});
 
@@ -102,6 +106,8 @@ const AllVacancies = () => {
         criminally_charged_details: 'No',
         convicted_crime_details: 'No'
     });
+    const needsCaseDocuments = hasStatutoryYes(statutoryData);
+    const caseDocumentsComplete = !needsCaseDocuments || isDocumentComplete(CASE_DOCUMENTS, documents[CASE_DOCUMENTS.key]);
 
     // Tab navigation state
     const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'questionnaire' | 'documents'
@@ -140,7 +146,7 @@ const AllVacancies = () => {
             id: 'questionnaire',
             label: 'Questionnaire',
             icon: FiClipboard,
-            isComplete: Boolean(eligibilityData.ces_eligibility_stage)
+            isComplete: Boolean(eligibilityData.ces_eligibility_stage) && (isReadOnly || caseDocumentsComplete)
         },
         {
             id: 'documents',
@@ -164,6 +170,7 @@ const AllVacancies = () => {
         ...(designationData.is_assigned_third_level === 'Yes'
             ? [designationData.designation_capacity, designationData.current_designation_preset && designationData.current_designation_preset !== 'N/A']
             : []),
+        ...(needsCaseDocuments ? [caseDocumentsComplete] : []),
         ...REQUIRED_DOCUMENTS.filter(d => d.required).map(d => isCardComplete(d, documents, isExternal))
     ];
     const completeness = Math.round((requiredItems.filter(Boolean).length / requiredItems.length) * 100);
@@ -228,7 +235,7 @@ const AllVacancies = () => {
         if (qr.eligibilities) setEligibilityData(prev => ({ ...prev, ...qr.eligibilities }));
         if (qr.statutory_declarations) setStatutoryData(prev => ({ ...prev, ...qr.statutory_declarations }));
         const docs = {};
-        const docConfigs = REQUIRED_DOCUMENTS.flatMap(doc => [doc, ...(doc.parts || [])]);
+        const docConfigs = [...REQUIRED_DOCUMENTS.flatMap(doc => [doc, ...(doc.parts || [])]), CASE_DOCUMENTS];
         (app.document_attachments || []).forEach(d => {
             if (!d?.doc_type) return;
             const targetKey = d.doc_type === 'applicant_profile_word' ? 'applicant_profile_doc' : d.doc_type;
@@ -351,6 +358,15 @@ const AllVacancies = () => {
             promptAuth();
             return false;
         }
+        if (!caseDocumentsComplete) {
+            Swal.fire({
+                title: 'Supporting Documents Required',
+                text: `You answered "Yes" to a statutory disclosure. Please upload the ${CASE_DOCUMENTS.label}.`,
+                icon: 'warning',
+                confirmButtonColor: 'var(--color-brand-800)'
+            });
+            return false;
+        }
         return true;
     };
 
@@ -371,6 +387,10 @@ const AllVacancies = () => {
         // If jumping directly to documents from elsewhere
         if (targetTabId === 'documents' && !validateProfileTab()) {
             setActiveTab('profile');
+            return;
+        }
+        if (targetTabId === 'documents' && !validateQuestionnaireTab()) {
+            setActiveTab('questionnaire');
             return;
         }
 
@@ -446,6 +466,8 @@ const AllVacancies = () => {
         try {
             // Files in boxes for the other applicant type stay in the form but are not submitted.
             const hiddenKeys = REQUIRED_DOCUMENTS.flatMap(doc => getDocumentParts(doc, !isExternal) || []).map(part => part.key);
+            // Case documents are only submitted while a disclosure is still answered "Yes".
+            if (!needsCaseDocuments) hiddenKeys.push(CASE_DOCUMENTS.key);
             const documentAttachments = Object.entries(documents)
                 .filter(([key]) => !hiddenKeys.includes(key))
                 .flatMap(([, val]) => (Array.isArray(val) ? val : val ? [val] : []))
@@ -777,13 +799,25 @@ const AllVacancies = () => {
                                                     eligibilityData={eligibilityData}
                                                     setEligibilityData={setEligibilityData}
                                                 />
+                                                </fieldset>
 
                                                 {/* Section 6: Statutory Civil Service Background Disclosures */}
                                                 <StatutoryDeclarationsSection
                                                     statutoryData={statutoryData}
                                                     setStatutoryData={setStatutoryData}
-                                                />
-                                                </fieldset>
+                                                    readOnly={isReadOnly}
+                                                >
+                                                    {needsCaseDocuments && (
+                                                        <TwelveDocumentsSection
+                                                            onlyDoc={CASE_DOCUMENTS}
+                                                            documents={documents}
+                                                            setDocuments={setDocuments}
+                                                            uploadingDoc={uploadingDoc}
+                                                            setUploadingDoc={setUploadingDoc}
+                                                            readOnly={isReadOnly}
+                                                        />
+                                                    )}
+                                                </StatutoryDeclarationsSection>
                                             </div>
                                         )}
 

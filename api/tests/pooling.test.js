@@ -84,6 +84,30 @@ describe.skipIf(!databaseAvailable)('Applicant Pooling & Records Management API'
     }
   });
 
+  it('requires case documents for a Yes disclosure and shows both to admins', async () => {
+    const headers = { Authorization: `Bearer ${mkApplicantToken(910005)}`, 'Content-Type': 'application/json' };
+    const binary_id = 'e03104ab-b349-4a04-adc6-35c3137f918c';
+    const payload = {
+      applied_position: 'RD', target_region: 'Region VI', first_name: 'DISCLOSURE', last_name: 'TEST',
+      questionnaire_responses: { statutory_declarations: { pending_admin_case: 'Yes' } },
+      document_attachments: [{ doc_type: 'pds', binary_id }]
+    };
+    const post = () => fetch(`${base}/api/pooling/applications`, { method: 'POST', headers, body: JSON.stringify(payload) });
+    const rejected = await post();
+    expect(rejected.status).toBe(400);
+    expect((await rejected.json()).error).toContain('Executive Summary of Pending Case/s');
+
+    payload.document_attachments.push({ doc_type: 'case_documents', binary_id });
+    const created = await post();
+    expect(created.status).toBe(201);
+    const { data: { id } } = await created.json();
+    const detail = await (await fetch(`${base}/api/admin/records/applications/${id}`, {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    })).json();
+    expect(detail.data.questionnaire_responses.statutory_declarations.pending_admin_case).toBe('Yes');
+    expect(detail.data.documents.some((doc) => doc.doc_type === 'case_documents')).toBe(true);
+  });
+
   it('withdrawal permanently deletes application details and scores without retaining history', async () => {
     const token = mkApplicantToken(910004);
     const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };

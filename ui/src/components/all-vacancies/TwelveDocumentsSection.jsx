@@ -23,7 +23,8 @@ const TwelveDocumentsSection = ({
     setUploadingDoc,
     readOnly = false,
     isExternal = false,
-    applicationId = null
+    applicationId = null,
+    onlyDoc = null // Renders just this document's upload box instead of the whole section.
 }) => {
     const { token } = useAuth();
     const [restoringDoc, setRestoringDoc] = React.useState({});
@@ -329,7 +330,7 @@ const TwelveDocumentsSection = ({
     const documentsRef = React.useRef(documents);
     documentsRef.current = documents;
     React.useEffect(() => {
-        if (!readOnly || !applicationId || autoRestoreRef.current === String(applicationId)) return;
+        if (onlyDoc || !readOnly || !applicationId || autoRestoreRef.current === String(applicationId)) return;
         const pending = REQUIRED_DOCUMENTS
             .flatMap(config => toAttachmentList(documentsRef.current[config.key]).map(attached => ({ config, attached })))
             .filter(({ attached }) => attached && isLocalBinaryId(attached.binary_id));
@@ -491,6 +492,23 @@ const TwelveDocumentsSection = ({
             </div>
         );
     };
+
+    if (onlyDoc) {
+        return (
+            <div className="p-4 rounded-lg border-2 border-slate-200 bg-white">
+                <p className="text-[15px] font-bold text-slate-700 leading-relaxed">
+                    {onlyDoc.label} <span className="text-rose-500">*</span>
+                </p>
+                {!readOnly && (
+                    <p className="text-[13px] text-slate-500 font-medium leading-snug mt-1">
+                        Required because you answered "Yes" to at least one question above (PDF only).
+                    </p>
+                )}
+                {renderFiles(onlyDoc)}
+                <DocumentPreviewModal preview={previewDoc} onClose={() => setPreviewDoc(null)} />
+            </div>
+        );
+    }
 
     return (
         <div className="bg-white border-2 border-brand-800 rounded-lg p-5 lg:p-6 space-y-6 shadow-none">

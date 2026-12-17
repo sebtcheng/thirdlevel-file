@@ -1,5 +1,26 @@
 import { describe, it, expect } from 'vitest';
-import { validateUpperCaseNames } from '../src/features/pooling/applicationSchemas.js';
+import { validateUpperCaseNames, validateCaseDocuments } from '../src/features/pooling/applicationSchemas.js';
+
+describe('case documents for statutory disclosures', () => {
+  const keys = ['pending_admin_case', 'guilty_admin_details', 'criminally_charged_details', 'convicted_crime_details'];
+  const body = (answers, docs = []) => ({
+    questionnaire_responses: { statutory_declarations: answers },
+    document_attachments: docs,
+  });
+
+  it('does not ask for documents when every answer is No or the section is absent', () => {
+    expect(validateCaseDocuments(body(Object.fromEntries(keys.map((k) => [k, 'No'])))).ok).toBe(true);
+    expect(validateCaseDocuments({ questionnaire_responses: {} }).ok).toBe(true);
+  });
+
+  it('requires a stored case document when any answer is Yes', () => {
+    for (const key of keys) {
+      expect(validateCaseDocuments(body({ [key]: 'Yes' }, [{ doc_type: 'pds', binary_id: 'x' }])).ok).toBe(false);
+      expect(validateCaseDocuments(body({ [key]: 'Yes' }, [{ doc_type: 'case_documents' }])).ok).toBe(false);
+      expect(validateCaseDocuments(body({ [key]: 'Yes' }, [{ doc_type: 'case_documents', binary_id: 'x' }])).ok).toBe(true);
+    }
+  });
+});
 
 describe('application ALL CAPS name validation', () => {
   it('accepts upper-case names', () => {

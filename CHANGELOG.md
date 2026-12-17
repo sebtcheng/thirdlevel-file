@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-17 — Case documents for statutory disclosures
+
+- Answering "Yes" to any statutory disclosure in the application questionnaire now shows a required upload (up to 10 PDFs), stored in `document_attachments` as `doc_type: case_documents`. Files are not submitted if every answer is changed back to "No".
+- `POST /api/pooling/applications` rejects a "Yes" in `statutory_declarations` without a case document (400).
+- Fixed: the admin inspection modal read the answers from the top level of `questionnaire_responses`, but the form saves them under `statutory_declarations`, so every "Yes" was shown as "No" / "CLEAR". It now reads both places.
+- No schema change. Rollback: revert this commit.
+
 ## 2026-12-01 — Vacancy application documents copied to Azure Blob Storage
 
 - Root cause: `POST /api/pooling/documents` and the legacy restore route stored files only in `unified_binaries` (`storeApplicationDocument` → `upsertBinary`), unlike profiling uploads, which also copy to Azure. A read-only production audit found every other stored file already in the `tlo-main` container; 0 vacancy applications exist yet, so nothing needs backfilling.

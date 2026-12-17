@@ -5,6 +5,7 @@ import { apiUrl } from '../../utils/api';
 import Swal from 'sweetalert2';
 import FloatingLabelInput from '../forms/FloatingLabelInput.jsx';
 import DocumentPreviewModal from '../DocumentPreviewModal.jsx';
+import { getStatutoryAnswer } from '../all-vacancies/constants';
 import { getLocalDocument, getLocalDocumentPreview, isLocalBinaryId } from '../../utils/localDocumentStore';
 
 const POSITION_TITLES = {
@@ -566,7 +567,7 @@ const ApplicantInspectionModal = ({ isOpen, applicationId, onClose, token, onSco
 
                                             <div className="space-y-3">
                                                 {STATUTORY_QUESTIONS.map((q) => {
-                                                    const rawVal = applicant.questionnaire_responses?.[q.key];
+                                                    const rawVal = getStatutoryAnswer(applicant.questionnaire_responses, q.key);
                                                     const isYes = String(rawVal).toLowerCase() === 'yes';
 
                                                     return (
@@ -1179,7 +1180,7 @@ const ApplicantInspectionModal = ({ isOpen, applicationId, onClose, token, onSco
 
                                                 <div className="space-y-2.5 text-xs">
                                                     {STATUTORY_QUESTIONS.map(q => {
-                                                        const isYes = String(applicant.questionnaire_responses?.[q.key]).toLowerCase() === 'yes';
+                                                        const isYes = String(getStatutoryAnswer(applicant.questionnaire_responses, q.key)).toLowerCase() === 'yes';
                                                         return (
                                                             <div key={q.key} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
                                                                 <span className="font-medium text-slate-700 truncate pr-2" title={q.label}>

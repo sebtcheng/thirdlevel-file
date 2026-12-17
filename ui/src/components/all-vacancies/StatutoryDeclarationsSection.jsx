@@ -22,7 +22,9 @@ const STATUTORY_QUESTIONS = [
 
 const StatutoryDeclarationsSection = ({
     statutoryData,
-    setStatutoryData
+    setStatutoryData,
+    readOnly = false,
+    children
 }) => {
     const handleToggle = (key, val) => {
         setStatutoryData(prev => ({
@@ -45,7 +47,7 @@ const StatutoryDeclarationsSection = ({
                 </p>
             </div>
 
-            <div className="space-y-3.5">
+            <fieldset disabled={readOnly} className="space-y-3.5 border-0 p-0 m-0 min-w-0">
                 {STATUTORY_QUESTIONS.map(item => {
                     const currentVal = statutoryData[item.key] || 'No';
                     return (
@@ -80,7 +82,10 @@ const StatutoryDeclarationsSection = ({
                         </div>
                     );
                 })}
-            </div>
+            </fieldset>
+
+            {/* Kept outside the fieldset so submitted files can still be opened in read-only mode. */}
+            {children}
         </div>
     );
 };
