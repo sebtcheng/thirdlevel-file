@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateUpperCaseNames, validateCaseDocuments } from '../src/features/pooling/applicationSchemas.js';
+import { validateUpperCaseNames, validateCaseDocuments, validateBirthDate } from '../src/features/pooling/applicationSchemas.js';
 
 describe('case documents for statutory disclosures', () => {
   const keys = ['pending_admin_case', 'guilty_admin_details', 'criminally_charged_details', 'convicted_crime_details'];
@@ -19,6 +19,22 @@ describe('case documents for statutory disclosures', () => {
       expect(validateCaseDocuments(body({ [key]: 'Yes' }, [{ doc_type: 'case_documents' }])).ok).toBe(false);
       expect(validateCaseDocuments(body({ [key]: 'Yes' }, [{ doc_type: 'case_documents', binary_id: 'x' }])).ok).toBe(true);
     }
+  });
+});
+
+describe('date of birth', () => {
+  const check = (date_of_birth) => validateBirthDate({ questionnaire_responses: { personal_employment: { date_of_birth } } });
+
+  it('accepts a real past date', () => {
+    expect(check('1975-03-12').ok).toBe(true);
+  });
+
+  it('rejects a missing, invalid or future date', () => {
+    expect(validateBirthDate({ questionnaire_responses: {} }).error).toMatch(/required/);
+    expect(check('').error).toMatch(/required/);
+    expect(check('1975-02-30').error).toMatch(/valid date/);
+    expect(check('12/03/1975').error).toMatch(/valid date/);
+    expect(check('2999-01-01').error).toMatch(/future/);
   });
 });
 

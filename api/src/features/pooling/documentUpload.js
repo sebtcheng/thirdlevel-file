@@ -1,20 +1,28 @@
 import multer from 'multer';
 import { storeApplicationDocument, relinkApplicationDocument } from './repositories/documentRepository.js';
 
+// Upload limit per file. Keep in step with maxFileMb in ui/src/components/all-vacancies/constants.js.
+const DEFAULT_MAX_MB = 10;
+const LARGE_MAX_MB = 100;
+const LARGE_DOC_TYPES = new Set(['outstanding_accomplishments', 'innovations']);
+const maxMbFor = (docType) => (LARGE_DOC_TYPES.has(docType) ? LARGE_MAX_MB : DEFAULT_MAX_MB);
+
 const receiveFile = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  // multer rejects a file of exactly fileSize bytes, so allow one more; receiveApplicationDocument applies the real limit.
+  limits: { fileSize: LARGE_MAX_MB * 1024 * 1024 + 1, files: 1 },
   fileFilter: (_req, file, done) => {
     const allowed = [
       'application/pdf',
       'application/msword',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       'image/jpeg',
       'image/png',
       'image/webp'
     ];
     done(
-      allowed.includes(file.mimetype) ? null : new Error('Upload a PDF, Word (.doc/.docx), JPG, PNG, or WebP file.'),
+      allowed.includes(file.mimetype) ? null : new Error('Upload a PDF, Word (.doc/.docx), PowerPoint (.pptx), JPG, PNG, or WebP file.'),
       allowed.includes(file.mimetype)
     );
   }
@@ -22,7 +30,11 @@ const receiveFile = multer({
 
 export const receiveApplicationDocument = (req, res, next) => {
   receiveFile(req, res, error => {
-    if (error) return res.status(400).json({ success: false, error: error.code === 'LIMIT_FILE_SIZE' ? 'Document exceeds the 10 MB limit.' : error.message });
+    const maxMb = maxMbFor(req.params?.docType || req.body?.doc_type);
+    if (error?.code === 'LIMIT_FILE_SIZE' || req.file?.size > maxMb * 1024 * 1024) {
+      return res.status(400).json({ success: false, error: `Document exceeds the ${maxMb} MB limit.` });
+    }
+    if (error) return res.status(400).json({ success: false, error: error.message });
     next();
   });
 };

@@ -1,7 +1,7 @@
 import React from 'react';
 import { FileText as FiFileText, CloudArrowUp as FiUploadCloud, Check as FiCheck, PencilSimple as FiEdit, Trash as FiTrash2, ArrowSquareOut as FiExternalLink, Info as FiInfo, SpinnerGap as FiLoader } from '@phosphor-icons/react';
 import Swal from 'sweetalert2';
-import { REQUIRED_DOCUMENTS, getDocumentParts, isCardComplete, isDocumentComplete, isPdfAttachment, isWordAttachment } from './constants';
+import { REQUIRED_DOCUMENTS, getDocumentParts, getMaxFileMb, isCardComplete, isDocumentComplete, isPdfAttachment, isSlideAttachment, isWordAttachment } from './constants';
 import { apiUrl } from '../../utils/api';
 import { deleteLocalDocument, getLocalDocument, getLocalDocumentPreview, isLocalBinaryId } from '../../utils/localDocumentStore';
 import DocumentPreviewModal from '../DocumentPreviewModal.jsx';
@@ -37,12 +37,12 @@ const TwelveDocumentsSection = ({
     const handleFileChange = async (docConfig, file) => {
         if (!file) return;
 
-        // Size check: max 10MB
-        if (file.size > 10 * 1024 * 1024) {
+        const maxFileMb = getMaxFileMb(docConfig);
+        if (file.size > maxFileMb * 1024 * 1024) {
             Swal.fire({
                 icon: 'warning',
                 title: 'File Too Large',
-                text: `${docConfig.label} exceeds the maximum allowed size of 10 MB.`,
+                text: `${docConfig.label} exceeds the maximum allowed size of ${maxFileMb} MB.`,
                 confirmButtonColor: 'var(--color-brand-800)'
             });
             return;
@@ -50,6 +50,7 @@ const TwelveDocumentsSection = ({
 
         const isImgFile = file.type.startsWith('image/') || /\.(jpg|jpeg|png|webp)$/i.test(file.name);
         const isWordFile = WORD_MIMES.has(file.type) || /\.(doc|docx)$/i.test(file.name);
+        const isSlideFile = Boolean(docConfig.generated) && /\.pptx$/i.test(file.name);
         const isPdfFile = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 
         // Type check
@@ -64,7 +65,7 @@ const TwelveDocumentsSection = ({
                 return;
             }
         } else if (docConfig.isPdf && docConfig.isWord) {
-            if (!isPdfFile && !isWordFile) {
+            if (!isPdfFile && !isWordFile && !isSlideFile) {
                 Swal.fire({
                     icon: 'warning',
                     title: 'Invalid File Type',
@@ -135,9 +136,11 @@ const TwelveDocumentsSection = ({
                     }
                     const incomingIsWord = isWordAttachment(fileData);
                     const incomingIsPdf = isPdfAttachment(fileData);
+                    const incomingIsSlide = isSlideAttachment(fileData);
                     const filtered = existing.filter(item => {
                         if (incomingIsWord && isWordAttachment(item)) return false;
                         if (incomingIsPdf && isPdfAttachment(item)) return false;
+                        if (incomingIsSlide && isSlideAttachment(item)) return false;
                         return true;
                     });
                     return {
@@ -482,6 +485,7 @@ const TwelveDocumentsSection = ({
                             <ApplicantProfileEditor
                                 header={applicantProfile.header}
                                 formData={applicantProfile.formData}
+                                isExternal={isExternal}
                                 onSave={(files, answers) => handleProfileSave(doc, files, answers)}
                                 onClose={() => setProfileOpen(false)}
                             />
@@ -506,7 +510,7 @@ const TwelveDocumentsSection = ({
                                         <span>{attachButtonLabel}</span>
                                         {attachedList.length === 0 && (
                                             <span className="text-[13px] font-medium normal-case tracking-normal text-slate-500">
-                                                {doc.maxFiles ? `Up to ${doc.maxFiles} files, 10 MB each` : 'Maximum 10 MB per file'}
+                                                {doc.maxFiles ? `Up to ${doc.maxFiles} files, ${getMaxFileMb(doc)} MB each` : `Maximum ${getMaxFileMb(doc)} MB per file`}
                                             </span>
                                         )}
                                     </>
@@ -591,7 +595,7 @@ const TwelveDocumentsSection = ({
                     <div className="text-[13px] text-blue-900 space-y-0.5">
                         <p className="font-bold">DepEd Documentary Submission Rules</p>
                         <p className="text-blue-800 leading-relaxed">
-                            ID Picture (item 10) must be an image file (JPG/PNG/WebP), Accomplished Applicant Profile (item 11) is filled in here and needs no upload, and all other documents must be in PDF format (maximum 10 MB per file).
+                            ID Picture (item 10) must be an image file (JPG/PNG/WebP), Accomplished Applicant Profile (item 11) is filled in here and needs no upload, and all other documents must be in PDF format (maximum 10 MB per file, or 100 MB per file for items 5 and 12).
                         </p>
                     </div>
                 </div>

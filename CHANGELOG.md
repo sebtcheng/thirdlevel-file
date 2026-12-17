@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 2026-12-17 — Applicant Profile as PowerPoint
+
+- Saving the Applicant Profile (document 11) now also creates a PowerPoint from the NSC slide template, stored at `ui/src/assets/nsc-applicant-profile-template.pptx`. `applicantProfileSlide.js` finds its shapes by name ("Table 7", "Picture 2" and so on): if the template changes, update both.
+- The slide uses the uploaded ID picture. Uploading a different picture marks the files as outdated until the profile is saved again.
+- Applicants can reorder managerial positions by dragging or with the arrow buttons; every file follows that order.
+- The slide holds the first 5 managerial positions, 5 education rows, 4 ratings and 4 eligibilities; Word and PDF list everything.
+- The editor reminds applicants to list recent managerial positions, and external applicants to enter their most recent rating.
+- `POST /api/pooling/documents` accepts `.pptx`. No schema change. Rollback: revert this commit.
+
+## 2026-12-17 — CESO ranks, larger uploads and required birth date
+
+- The CES stage question lists CESO Rank VI, V, IV and III instead of one "Appointed to a CESO Rank" choice. Applications saved with the old answer still show it.
+- Outstanding Accomplishments and Abstract of Innovations accept files up to 100 MB; other documents stay at 10 MB. The limits are in `constants.js` (`maxFileMb`) and `documentUpload.js`; change both together.
+- Date of birth is required in the application form, and `POST /api/pooling/applications` rejects a missing, invalid or future one (400).
+- **Deployment:** the web server's upload limit (nginx `client_max_body_size`) must be above 100 MB for the API path, or large files are refused before reaching the app.
+- No schema change. Rollback: revert this commit.
+
 ## 2026-12-17 — Applicant Profile is filled in, not uploaded
 
 - Document 11 (Accomplished Applicant Profile) is now an in-app editor, pre-filled from the application form and the applicant's TIMON profile. Saving creates the PDF and Word files and attaches them as `applicant_profile_doc`, so admin review is unchanged.

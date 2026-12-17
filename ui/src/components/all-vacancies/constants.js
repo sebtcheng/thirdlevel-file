@@ -71,7 +71,10 @@ export const getDivisionOptions = (regionDivisions, region) => {
 };
 
 export const CES_STAGES = [
-    'Appointed to a CESO Rank',
+    'Appointed to CESO Rank VI',
+    'Appointed to CESO Rank V',
+    'Appointed to CESO Rank IV',
+    'Appointed to CESO Rank III',
     'Conferred CES Eligibility',
     'Stage 4 (Board Interview)',
     'Stage 3 (Performance Validation)',
@@ -86,6 +89,10 @@ export const DESIGNATION_PRESETS = [
     'N/A',
     'Other'
 ];
+
+// Upload limit per file. Keep in step with api/src/features/pooling/documentUpload.js.
+export const DEFAULT_MAX_FILE_MB = 10;
+export const getMaxFileMb = (doc) => doc?.maxFileMb || DEFAULT_MAX_FILE_MB;
 
 export const REQUIRED_DOCUMENTS = [
     {
@@ -134,6 +141,7 @@ export const REQUIRED_DOCUMENTS = [
         nameKey: 'outstanding_accomplishments_filename',
         label: '5. Outstanding Accomplishments',
         instruction: 'Supported by certificates, citations, or relevant evidence (PDF only)',
+        maxFileMb: 100,
         accept: '.pdf,application/pdf',
         isPdf: true,
         required: false
@@ -171,7 +179,7 @@ export const REQUIRED_DOCUMENTS = [
         parts: [
             { key: 'ipcrf_opcrf', external: false, group: 'For DepEd applicants', label: 'IPCRF/OPCRF (FY 2025)', completes: true },
             { key: 'cespes', external: false, group: 'For DepEd applicants', label: 'CESPES (3 previous semesters), if applicable', multiple: true, maxFiles: 3 },
-            { key: 'performance_evaluation_record', external: true, group: 'For external applicants', label: 'Any performance evaluation record (2025)', multiple: true, maxFiles: 2, completes: true }
+            { key: 'performance_evaluation_record', external: true, group: 'For external applicants', label: 'Any performance evaluation record', multiple: true, maxFiles: 2, completes: true }
         ].map(part => ({ ...part, parentKey: 'performance_eval', accept: '.pdf,application/pdf', isPdf: true })),
         accept: '.pdf,application/pdf',
         isPdf: true,
@@ -202,7 +210,7 @@ export const REQUIRED_DOCUMENTS = [
         binaryKey: 'applicant_profile_doc_binary_id',
         nameKey: 'applicant_profile_doc_filename',
         label: '11. Accomplished Applicant Profile',
-        instruction: 'Filled in here using your application details. The PDF and Word files are created for you.',
+        instruction: 'Filled in here using your application details. The PDF, Word and PowerPoint files are created for you.',
         generated: true,
         accept: '.pdf,application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         isPdf: true,
@@ -216,6 +224,7 @@ export const REQUIRED_DOCUMENTS = [
         nameKey: 'innovations_filename',
         label: '12. Abstract of Innovations',
         instruction: 'Abstract of Innovations, project documentation, or any proof of implementation highlighting specific contribution, including narrative of its impact (PDF only)',
+        maxFileMb: 100,
         accept: '.pdf,application/pdf',
         isPdf: true,
         required: true
@@ -264,6 +273,12 @@ export const isWordAttachment = (f) =>
         f.mime_type === 'application/msword' ||
         f.mime_type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
         /\.(doc|docx)$/i.test(f.file_name || '')
+    ));
+
+export const isSlideAttachment = (f) =>
+    Boolean(f && (
+        f.mime_type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||
+        /\.pptx$/i.test(f.file_name || '')
     ));
 
 export const isDocumentComplete = (docConfig, attached) => {

@@ -89,7 +89,7 @@ describe.skipIf(!databaseAvailable)('Applicant Pooling & Records Management API'
     const binary_id = 'e03104ab-b349-4a04-adc6-35c3137f918c';
     const payload = {
       applied_position: 'RD', target_region: 'Region VI', first_name: 'DISCLOSURE', last_name: 'TEST',
-      questionnaire_responses: { statutory_declarations: { pending_admin_case: 'Yes' } },
+      questionnaire_responses: { statutory_declarations: { pending_admin_case: 'Yes' }, personal_employment: { date_of_birth: '1975-03-12' } },
       document_attachments: [{ doc_type: 'pds', binary_id }]
     };
     const post = () => fetch(`${base}/api/pooling/applications`, { method: 'POST', headers, body: JSON.stringify(payload) });
@@ -113,7 +113,7 @@ describe.skipIf(!databaseAvailable)('Applicant Pooling & Records Management API'
     const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
     const payload = {
       applied_position: 'RD', target_region: 'Region VI', first_name: 'WITHDRAWAL', last_name: 'TEST',
-      questionnaire_responses: { pending_admin_case: 'No' },
+      questionnaire_responses: { pending_admin_case: 'No', personal_employment: { date_of_birth: '1975-03-12' } },
       document_attachments: [{ doc_type: 'pds', binary_id: 'e03104ab-b349-4a04-adc6-35c3137f918c' }]
     };
     const created = await fetch(`${base}/api/pooling/applications`, { method: 'POST', headers, body: JSON.stringify(payload) });
@@ -292,6 +292,7 @@ describe.skipIf(!databaseAvailable)('Applicant Pooling & Records Management API'
         applied_position: 'RD',
         target_region: 'Region IV-A',
         questionnaire_responses: {
+          personal_employment: { date_of_birth: '1975-03-12' },
           pending_admin_case: 'No',
           guilty_admin_details: 'No',
           criminally_charged_details: 'No',
@@ -333,7 +334,7 @@ describe.skipIf(!databaseAvailable)('Applicant Pooling & Records Management API'
         last_name: 'SANTOS',
         applied_position: 'RD',
         target_region: 'Region IV-A',
-        questionnaire_responses: { pending_admin_case: 'No' },
+        questionnaire_responses: { pending_admin_case: 'No', personal_employment: { date_of_birth: '1975-03-12' } },
         document_attachments: [
           { doc_type: 'pds', file_name: 'PDS.pdf', binary_id: 'e03104ab-b349-4a04-adc6-35c3137f918c' },
           { doc_type: 'service_records', file_name: 'Maria_Santos_SR.pdf', binary_id: '68d5b268-30fc-4d48-bf5d-14fc39121744' }
@@ -355,7 +356,7 @@ describe.skipIf(!databaseAvailable)('Applicant Pooling & Records Management API'
         last_name: 'SANTOS',
         applied_position: 'RD',
         target_region: 'Region III',
-        questionnaire_responses: { pending_admin_case: 'No' },
+        questionnaire_responses: { pending_admin_case: 'No', personal_employment: { date_of_birth: '1975-03-12' } },
         document_attachments: [
           { doc_type: 'pds', file_name: 'PDS.pdf', binary_id: 'e03104ab-b349-4a04-adc6-35c3137f918c' },
           { doc_type: 'service_records', file_name: 'Maria_Santos_SR.pdf', binary_id: '68d5b268-30fc-4d48-bf5d-14fc39121744' }
@@ -656,6 +657,7 @@ describe.skipIf(!databaseAvailable)('Applicant Pooling & Records Management API'
         last_name: 'APPLICANT',
         email: 'test.decoupled@deped.gov.ph',
         questionnaire_responses: {
+          personal_employment: { date_of_birth: '1975-03-12' },
           part_a_scenarios: { scenario_1: { ranking: ['B', 'A', 'C', 'D'], justification: 'Team collaboration' } },
           part_b_essays: { essay_1: 'Essay answer addressing trade-offs.' },
           part_c_ratings: { 1: 4, 2: 2 },
@@ -687,7 +689,7 @@ describe.skipIf(!databaseAvailable)('Applicant Pooling & Records Management API'
         first_name: 'QUALIFICATION',
         last_name: 'TESTER',
         email: 'qs.tester@deped.gov.ph',
-        questionnaire_responses: { pending_admin_case: 'No' },
+        questionnaire_responses: { pending_admin_case: 'No', personal_employment: { date_of_birth: '1975-03-12' } },
         document_attachments: [{ doc_type: 'pds', binary_id: 'e03104ab-b349-4a04-adc6-35c3137f918c' }]
       })
     });
