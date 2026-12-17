@@ -5,6 +5,7 @@ import { and, inArray, sql } from 'drizzle-orm';
 import pool from '../../config/db.js';
 import { db } from '../../db/index.js';
 import { tloUsers, officialMasterlist } from '../../db/schema.js';
+import { findAuthCodeRole } from './nexusGateController.js';
 import { emailCheckQuerySchema, registerBodySchema, validationError } from './authSchemas.js';
 
 const transporter = nodemailer.createTransport({
@@ -212,7 +213,7 @@ export const checkMasterlistEmail = async (req, res) => {
 export const registerUser = async (req, res) => {
   const parsedBody = registerBodySchema.safeParse(req.body ?? {});
   if (!parsedBody.success) return res.status(400).json(validationError(parsedBody));
-  let { email, password, firstName, lastName, contactNumber, role, assigned_region, assigned_division, passcode, isCO } = parsedBody.data;
+  let { email, password, firstName, lastName, contactNumber, role, assigned_region, assigned_division, passcode, isCO, authCode } = parsedBody.data;
 
   // Defensive uppercase for names
   firstName = (firstName || '').trim().toUpperCase();
@@ -228,6 +229,16 @@ export const registerUser = async (req, res) => {
     if (assignedRole === 'CO_PD') assignedRole = 'Central Office';
     if (assignedRole === 'RO_HRMO') assignedRole = 'Regional Office';
     if (assignedRole === 'SDO_HRMO') assignedRole = 'School Division Office';
+
+    // Any role other than an applicant's needs a valid authorization code, and the code decides the role.
+    if (isCO === true || isCO === 'true' || !THIRD_LEVEL_ROLES.includes(assignedRole)) {
+      const codeRole = await findAuthCodeRole(authCode);
+      if (!ADMIN_ROLES.includes(codeRole)) {
+        client.release();
+        return res.status(403).json({ error: 'Invalid Authorization Code. Please ensure you have the correct code to register as an Administrator.' });
+      }
+      assignedRole = codeRole;
+    }
 
     await client.query('BEGIN');
 
@@ -265,9 +276,14 @@ export const registerUser = async (req, res) => {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
+    // Count application records too: one can outlive its account, and its ID must not go to someone else.
     const uidRes = await client.query(`
       SELECT COALESCE(MAX(CAST(SUBSTRING(uid FROM 10) AS INTEGER)), 0) AS max_num
-      FROM tlo_users WHERE uid ~ '^TLO-2026-[0-9]{4}$'
+      FROM (
+        SELECT uid FROM tlo_users
+        UNION ALL
+        SELECT app_TLOid FROM third_level_officials_profiling_application
+      ) ids WHERE uid ~ '^TLO-2026-[0-9]{4}$'
     `);
     const nextNum = parseInt(uidRes.rows[0].max_num) + 1;
     const uid = `TLO-2026-${String(nextNum).padStart(4, '0')}`;
