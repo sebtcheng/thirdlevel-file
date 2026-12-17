@@ -1,10 +1,11 @@
 import React from 'react';
-import { FileText as FiFileText, CloudArrowUp as FiUploadCloud, Check as FiCheck, Trash as FiTrash2, ArrowSquareOut as FiExternalLink, Info as FiInfo, SpinnerGap as FiLoader } from '@phosphor-icons/react';
+import { FileText as FiFileText, CloudArrowUp as FiUploadCloud, Check as FiCheck, PencilSimple as FiEdit, Trash as FiTrash2, ArrowSquareOut as FiExternalLink, Info as FiInfo, SpinnerGap as FiLoader } from '@phosphor-icons/react';
 import Swal from 'sweetalert2';
 import { REQUIRED_DOCUMENTS, getDocumentParts, isCardComplete, isDocumentComplete, isPdfAttachment, isWordAttachment } from './constants';
 import { apiUrl } from '../../utils/api';
 import { deleteLocalDocument, getLocalDocument, getLocalDocumentPreview, isLocalBinaryId } from '../../utils/localDocumentStore';
 import DocumentPreviewModal from '../DocumentPreviewModal.jsx';
+import ApplicantProfileEditor from './ApplicantProfileEditor.jsx';
 import { useAuth } from '../../context/AuthContext';
 
 // Stored files have a UUID binary id; the viewer link is only shown for those.
@@ -23,12 +24,16 @@ const TwelveDocumentsSection = ({
     setUploadingDoc,
     readOnly = false,
     isExternal = false,
-    applicationId = null
+    applicationId = null,
+    applicantProfile = null, // { header, formData, outdated, onSaved }: fills in the generated document.
+    onlyDoc = null // Renders just this document's upload box instead of the whole section.
 }) => {
     const { token } = useAuth();
     const [restoringDoc, setRestoringDoc] = React.useState({});
     const [restoringAll, setRestoringAll] = React.useState(false);
     const [previewDoc, setPreviewDoc] = React.useState(null);
+    const [profileOpen, setProfileOpen] = React.useState(false);
+    // Resolves to true once the file is stored.
     const handleFileChange = async (docConfig, file) => {
         if (!file) return;
 
@@ -155,6 +160,7 @@ const TwelveDocumentsSection = ({
                 showConfirmButton: false,
                 timer: 2000
             });
+            return true;
         } catch (err) {
             console.error('[Document Upload Error]:', err);
             Swal.fire({
@@ -166,6 +172,16 @@ const TwelveDocumentsSection = ({
         } finally {
             setUploadingDoc(prev => ({ ...prev, [docConfig.key]: false }));
         }
+    };
+
+    // Stores the generated files; the saved answers count only when every file was stored.
+    const handleProfileSave = async (docConfig, files, answers) => {
+        applicantProfile.onSaved(null);
+        for (const file of files) {
+            if (!(await handleFileChange(docConfig, file))) return false;
+        }
+        applicantProfile.onSaved(answers);
+        return true;
     };
 
     const handleFilesChange = async (docConfig, fileList) => {
@@ -329,7 +345,7 @@ const TwelveDocumentsSection = ({
     const documentsRef = React.useRef(documents);
     documentsRef.current = documents;
     React.useEffect(() => {
-        if (!readOnly || !applicationId || autoRestoreRef.current === String(applicationId)) return;
+        if (onlyDoc || !readOnly || !applicationId || autoRestoreRef.current === String(applicationId)) return;
         const pending = REQUIRED_DOCUMENTS
             .flatMap(config => toAttachmentList(documentsRef.current[config.key]).map(attached => ({ config, attached })))
             .filter(({ attached }) => attached && isLocalBinaryId(attached.binary_id));
@@ -427,7 +443,7 @@ const TwelveDocumentsSection = ({
                                     <FiExternalLink size={13} />
                                 </button>
                             )}
-                            {!readOnly && (
+                            {!readOnly && !doc.generated && (
                                 <button
                                     type="button"
                                     onClick={() => handleRemove(doc.key, attached.binary_id)}
@@ -447,6 +463,30 @@ const TwelveDocumentsSection = ({
                             No document submitted
                         </div>
                     )
+                ) : doc.generated ? (
+                    <>
+                        {attachedList.length > 0 && applicantProfile.outdated && (
+                            <p role="status" className="rounded-md border border-warning-200 bg-warning-50 px-3 py-2 text-[13px] font-semibold text-warning-700">
+                                These files need to be updated. Open the profile and save it again.
+                            </p>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => setProfileOpen(true)}
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand-800 px-4 py-3 text-[13px] font-black uppercase tracking-wider text-white hover:opacity-95"
+                        >
+                            <FiEdit size={16} />
+                            {attachedList.length > 0 ? 'Edit Applicant Profile' : 'Fill in Applicant Profile'}
+                        </button>
+                        {profileOpen && (
+                            <ApplicantProfileEditor
+                                header={applicantProfile.header}
+                                formData={applicantProfile.formData}
+                                onSave={(files, answers) => handleProfileSave(doc, files, answers)}
+                                onClose={() => setProfileOpen(false)}
+                            />
+                        )}
+                    </>
                 ) : (
                     (attachedList.length === 0 || (doc.multiple && !isDocumentComplete(doc, documents[doc.key])) || attachedList.length < doc.maxFiles) && (
                         <div>
@@ -492,6 +532,23 @@ const TwelveDocumentsSection = ({
         );
     };
 
+    if (onlyDoc) {
+        return (
+            <div className="p-4 rounded-lg border-2 border-slate-200 bg-white">
+                <p className="text-[15px] font-bold text-slate-700 leading-relaxed">
+                    {onlyDoc.label} <span className="text-rose-500">*</span>
+                </p>
+                {!readOnly && (
+                    <p className="text-[13px] text-slate-500 font-medium leading-snug mt-1">
+                        Required because you answered "Yes" to at least one question above (PDF only).
+                    </p>
+                )}
+                {renderFiles(onlyDoc)}
+                <DocumentPreviewModal preview={previewDoc} onClose={() => setPreviewDoc(null)} />
+            </div>
+        );
+    }
+
     return (
         <div className="bg-white border-2 border-brand-800 rounded-lg p-5 lg:p-6 space-y-6 shadow-none">
             <div className="border-b border-slate-100 pb-4">
@@ -534,7 +591,7 @@ const TwelveDocumentsSection = ({
                     <div className="text-[13px] text-blue-900 space-y-0.5">
                         <p className="font-bold">DepEd Documentary Submission Rules</p>
                         <p className="text-blue-800 leading-relaxed">
-                            ID Picture (item 10) must be an image file (JPG/PNG/WebP), Accomplished Applicant Profile (item 11) requires both PDF (.pdf) and Word (.doc/.docx) files, and all other documents must be in PDF format (maximum 10 MB per file).
+                            ID Picture (item 10) must be an image file (JPG/PNG/WebP), Accomplished Applicant Profile (item 11) is filled in here and needs no upload, and all other documents must be in PDF format (maximum 10 MB per file).
                         </p>
                     </div>
                 </div>
@@ -554,7 +611,7 @@ const TwelveDocumentsSection = ({
                 {REQUIRED_DOCUMENTS.map((doc) => {
                     const attachedList = toAttachmentList(documents[doc.key]);
                     const isComplete = doc.required
-                        ? isCardComplete(doc, documents, isExternal)
+                        ? isCardComplete(doc, documents, isExternal) && !(doc.generated && applicantProfile?.outdated)
                         : attachedList.length > 0;
                     // Older submissions hold their evaluation files under the card itself.
                     const parts = attachedList.length > 0 ? null : getDocumentParts(doc, isExternal);

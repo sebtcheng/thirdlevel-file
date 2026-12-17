@@ -297,6 +297,14 @@ export const initDB = async () => {
       (process.env.APP_AUTH_CODE || 'mXqWpLsKdJfN').toUpperCase().trim(),
       'Third Level Applicant'
     ]);
+    // Once a private Central Office code is set, it is the only one that works; older codes were public or guessable.
+    if (process.env.CO_AUTH_CODE) {
+      await pool.query(
+        `UPDATE authorization_codes SET is_active = FALSE, updated_at = NOW()
+         WHERE role IN ('Central Office', 'CO_PD') AND is_active = TRUE AND code <> $1`,
+        [process.env.CO_AUTH_CODE.toUpperCase().trim()]
+      );
+    }
     console.log('[Database] Schema verified.');
   } catch (err) {
     console.warn('[Database] Initialization warning:', err.message);

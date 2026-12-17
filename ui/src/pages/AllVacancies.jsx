@@ -19,8 +19,14 @@ import {
     ApplicationActionBar,
     EXECUTIVE_POSITIONS,
     REQUIRED_DOCUMENTS,
+    CASE_DOCUMENTS,
     getDocumentParts,
+    hasStatutoryYes,
     isCardComplete,
+    isDocumentComplete,
+    buildProfileHeader,
+    headerSignature,
+    clearProfileDraft,
     formatContactNumber
 } from '../components/all-vacancies';
 
@@ -91,9 +97,12 @@ const AllVacancies = () => {
         id_picture: null,
         applicant_profile_doc: null,
         innovations: null,
-        other_documents: null
+        other_documents: null,
+        case_documents: null
     });
     const [uploadingDoc, setUploadingDoc] = useState({});
+    // Answers behind the generated Applicant Profile files (document 11); null until they are saved.
+    const [profileAnswers, setProfileAnswers] = useState(null);
 
     // Step 6: Statutory Background Disclosures
     const [statutoryData, setStatutoryData] = useState({
@@ -102,6 +111,8 @@ const AllVacancies = () => {
         criminally_charged_details: 'No',
         convicted_crime_details: 'No'
     });
+    const needsCaseDocuments = hasStatutoryYes(statutoryData);
+    const caseDocumentsComplete = !needsCaseDocuments || isDocumentComplete(CASE_DOCUMENTS, documents[CASE_DOCUMENTS.key]);
 
     // Tab navigation state
     const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'questionnaire' | 'documents'
@@ -128,6 +139,11 @@ const AllVacancies = () => {
 
     const isExternal = Boolean(personalData.is_external) || personalData.plantilla_region === 'External';
 
+    // The generated files are outdated when the details they were created from have changed since.
+    const profileHeader = buildProfileHeader({ appliedPosition, personalData });
+    const profileOutdated = !isReadOnly && profileAnswers?.signature !== headerSignature(profileHeader);
+    const isRequiredDocumentDone = (doc) => isCardComplete(doc, documents, isExternal) && !(doc.generated && profileOutdated);
+
     // Tab definitions
     const tabs = [
         {
@@ -140,13 +156,13 @@ const AllVacancies = () => {
             id: 'questionnaire',
             label: 'Questionnaire',
             icon: FiClipboard,
-            isComplete: Boolean(eligibilityData.ces_eligibility_stage)
+            isComplete: Boolean(eligibilityData.ces_eligibility_stage) && (isReadOnly || caseDocumentsComplete)
         },
         {
             id: 'documents',
             label: 'Document Uploads',
             icon: FiUploadCloud,
-            isComplete: isReadOnly || REQUIRED_DOCUMENTS.filter(d => d.required).every(d => isCardComplete(d, documents, isExternal))
+            isComplete: isReadOnly || REQUIRED_DOCUMENTS.filter(d => d.required).every(isRequiredDocumentDone)
         }
     ];
 
@@ -164,7 +180,8 @@ const AllVacancies = () => {
         ...(designationData.is_assigned_third_level === 'Yes'
             ? [designationData.designation_capacity, designationData.current_designation_preset && designationData.current_designation_preset !== 'N/A']
             : []),
-        ...REQUIRED_DOCUMENTS.filter(d => d.required).map(d => isCardComplete(d, documents, isExternal))
+        ...(needsCaseDocuments ? [caseDocumentsComplete] : []),
+        ...REQUIRED_DOCUMENTS.filter(d => d.required).map(isRequiredDocumentDone)
     ];
     const completeness = Math.round((requiredItems.filter(Boolean).length / requiredItems.length) * 100);
 
@@ -228,7 +245,7 @@ const AllVacancies = () => {
         if (qr.eligibilities) setEligibilityData(prev => ({ ...prev, ...qr.eligibilities }));
         if (qr.statutory_declarations) setStatutoryData(prev => ({ ...prev, ...qr.statutory_declarations }));
         const docs = {};
-        const docConfigs = REQUIRED_DOCUMENTS.flatMap(doc => [doc, ...(doc.parts || [])]);
+        const docConfigs = [...REQUIRED_DOCUMENTS.flatMap(doc => [doc, ...(doc.parts || [])]), CASE_DOCUMENTS];
         (app.document_attachments || []).forEach(d => {
             if (!d?.doc_type) return;
             const targetKey = d.doc_type === 'applicant_profile_word' ? 'applicant_profile_doc' : d.doc_type;
@@ -351,6 +368,15 @@ const AllVacancies = () => {
             promptAuth();
             return false;
         }
+        if (!caseDocumentsComplete) {
+            Swal.fire({
+                title: 'Supporting Documents Required',
+                text: `You answered "Yes" to a statutory disclosure. Please upload the ${CASE_DOCUMENTS.label}.`,
+                icon: 'warning',
+                confirmButtonColor: 'var(--color-brand-800)'
+            });
+            return false;
+        }
         return true;
     };
 
@@ -371,6 +397,10 @@ const AllVacancies = () => {
         // If jumping directly to documents from elsewhere
         if (targetTabId === 'documents' && !validateProfileTab()) {
             setActiveTab('profile');
+            return;
+        }
+        if (targetTabId === 'documents' && !validateQuestionnaireTab()) {
+            setActiveTab('questionnaire');
             return;
         }
 
@@ -429,12 +459,12 @@ const AllVacancies = () => {
         }
 
         // 4. Validate Tab 3: Required Documents
-        const missingDocs = REQUIRED_DOCUMENTS.filter(doc => doc.required && !isCardComplete(doc, documents, isExternal));
+        const missingDocs = REQUIRED_DOCUMENTS.filter(doc => doc.required && !isRequiredDocumentDone(doc));
         if (missingDocs.length > 0) {
             setActiveTab('documents');
             Swal.fire({
                 title: 'Required Documents Missing',
-                html: `<div class="text-left text-xs space-y-1"><p class="font-bold text-slate-700">Please attach the following required documents:</p><ul class="list-disc pl-5 text-rose-600">${missingDocs.map(d => `<li>${d.label}</li>`).join('')}</ul></div>`,
+                html: `<div class="text-left text-xs space-y-1"><p class="font-bold text-slate-700">Please complete the following required documents:</p><ul class="list-disc pl-5 text-rose-600">${missingDocs.map(d => `<li>${d.label}</li>`).join('')}</ul></div>`,
                 icon: 'warning',
                 confirmButtonColor: 'var(--color-brand-800)'
             });
@@ -446,6 +476,8 @@ const AllVacancies = () => {
         try {
             // Files in boxes for the other applicant type stay in the form but are not submitted.
             const hiddenKeys = REQUIRED_DOCUMENTS.flatMap(doc => getDocumentParts(doc, !isExternal) || []).map(part => part.key);
+            // Case documents are only submitted while a disclosure is still answered "Yes".
+            if (!needsCaseDocuments) hiddenKeys.push(CASE_DOCUMENTS.key);
             const documentAttachments = Object.entries(documents)
                 .filter(([key]) => !hiddenKeys.includes(key))
                 .flatMap(([, val]) => (Array.isArray(val) ? val : val ? [val] : []))
@@ -471,7 +503,8 @@ const AllVacancies = () => {
                         effective_designation: effectiveDesignation
                     },
                     eligibilities: eligibilityData,
-                    statutory_declarations: statutoryData
+                    statutory_declarations: statutoryData,
+                    applicant_profile: profileAnswers
                 },
                 document_attachments: documentAttachments
             };
@@ -507,6 +540,7 @@ const AllVacancies = () => {
             }
 
             setSubmittedApplication(data.data);
+            clearProfileDraft(user);
             setCandidateHistory(prev => [
                 {
                     id: data.data?.id,
@@ -777,13 +811,25 @@ const AllVacancies = () => {
                                                     eligibilityData={eligibilityData}
                                                     setEligibilityData={setEligibilityData}
                                                 />
+                                                </fieldset>
 
                                                 {/* Section 6: Statutory Civil Service Background Disclosures */}
                                                 <StatutoryDeclarationsSection
                                                     statutoryData={statutoryData}
                                                     setStatutoryData={setStatutoryData}
-                                                />
-                                                </fieldset>
+                                                    readOnly={isReadOnly}
+                                                >
+                                                    {needsCaseDocuments && (
+                                                        <TwelveDocumentsSection
+                                                            onlyDoc={CASE_DOCUMENTS}
+                                                            documents={documents}
+                                                            setDocuments={setDocuments}
+                                                            uploadingDoc={uploadingDoc}
+                                                            setUploadingDoc={setUploadingDoc}
+                                                            readOnly={isReadOnly}
+                                                        />
+                                                    )}
+                                                </StatutoryDeclarationsSection>
                                             </div>
                                         )}
 
@@ -799,6 +845,12 @@ const AllVacancies = () => {
                                                     readOnly={isReadOnly}
                                                     isExternal={isExternal}
                                                     applicationId={applicationId || submittedApplication?.id || null}
+                                                    applicantProfile={{
+                                                        header: profileHeader,
+                                                        formData: { personalData, designationData, eligibilityData },
+                                                        outdated: profileOutdated,
+                                                        onSaved: setProfileAnswers
+                                                    }}
                                                 />
 
                                                 {!isReadOnly && (

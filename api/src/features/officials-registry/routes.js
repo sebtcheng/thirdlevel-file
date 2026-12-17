@@ -1,6 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import authMiddleware from '../../middleware/authMiddleware.js';
+import requireAdmin from '../../middleware/requireAdmin.js';
 
 const memoryUpload = multer({ storage: multer.memoryStorage() });
 import {
@@ -29,10 +30,10 @@ const router = express.Router();
 router.get('/applications', authMiddleware, getApplications);
 router.post('/process-application', authMiddleware, processApplication);
 router.get('/officials', authMiddleware, getOfficials);
-router.get('/officials-kpi-summary', authMiddleware, getKpiSummary);
-router.get('/officials/:TLOid/last-vacate-update', authMiddleware, getLastVacateUpdate);
-router.get('/position-incumbents', authMiddleware, getPositionIncumbents);
-router.get('/active-officials', authMiddleware, getActiveOfficials);
+router.get('/officials-kpi-summary', authMiddleware, requireAdmin, getKpiSummary);
+router.get('/officials/:TLOid/last-vacate-update', authMiddleware, requireAdmin, getLastVacateUpdate);
+router.get('/position-incumbents', authMiddleware, requireAdmin, getPositionIncumbents);
+router.get('/active-officials', authMiddleware, requireAdmin, getActiveOfficials);
 router.get('/unassigned-personnel', authMiddleware, getUnassignedPersonnel);
 router.post('/add-unassigned-personnel', authMiddleware, createUnassignedPersonnel);
 router.post('/register-personnel', authMiddleware, registerPersonnel);

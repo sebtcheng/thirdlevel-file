@@ -202,12 +202,12 @@ export const REQUIRED_DOCUMENTS = [
         binaryKey: 'applicant_profile_doc_binary_id',
         nameKey: 'applicant_profile_doc_filename',
         label: '11. Accomplished Applicant Profile',
-        instruction: 'Accomplished PDF and Word-format (.doc/.docx) templates from https://tinyurl.com/3rdLevelForms',
+        instruction: 'Filled in here using your application details. The PDF and Word files are created for you.',
+        generated: true,
         accept: '.pdf,application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         isPdf: true,
         isWord: true,
         multiple: true,
-        templateUrl: 'https://tinyurl.com/3rdLevelForms',
         required: true
     },
     {
@@ -231,6 +231,30 @@ export const REQUIRED_DOCUMENTS = [
         required: false
     }
 ];
+
+// Asked for in the questionnaire when any statutory disclosure is answered "Yes".
+export const CASE_DOCUMENTS = {
+    key: 'case_documents',
+    label: 'Executive Summary of Pending Case/s, Copies of Complaints, Counter-Affidavits, and Other Supporting Documents',
+    accept: '.pdf,application/pdf',
+    isPdf: true,
+    multiple: true,
+    maxFiles: 10
+};
+
+export const STATUTORY_KEYS = [
+    'pending_admin_case',
+    'guilty_admin_details',
+    'criminally_charged_details',
+    'convicted_crime_details'
+];
+
+// The form saves the answers under statutory_declarations; some older records keep them at the top level.
+export const getStatutoryAnswer = (responses, key) =>
+    responses?.statutory_declarations?.[key] ?? responses?.[key];
+
+export const hasStatutoryYes = (answers) =>
+    STATUTORY_KEYS.some(key => String(answers?.[key] ?? '').toLowerCase() === 'yes');
 
 export const isPdfAttachment = (f) =>
     Boolean(f && (f.mime_type === 'application/pdf' || /\.pdf$/i.test(f.file_name || '')));

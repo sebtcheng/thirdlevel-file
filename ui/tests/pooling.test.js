@@ -7,8 +7,32 @@ import {
   REQUIRED_DOCUMENTS,
   isDocumentComplete,
   isCardComplete,
+  CASE_DOCUMENTS,
+  STATUTORY_KEYS,
+  getStatutoryAnswer,
+  hasStatutoryYes,
   formatContactNumber
 } from '../src/components/all-vacancies/constants.js';
+
+describe('Statutory disclosure case documents', () => {
+  it('are needed when any one disclosure is Yes, and not when all are No', () => {
+    const allNo = Object.fromEntries(STATUTORY_KEYS.map(key => [key, 'No']));
+    expect(hasStatutoryYes(allNo)).toBe(false);
+    expect(hasStatutoryYes(undefined)).toBe(false);
+    STATUTORY_KEYS.forEach(key => expect(hasStatutoryYes({ ...allNo, [key]: 'Yes' })).toBe(true));
+  });
+
+  it('are complete once at least one file is attached', () => {
+    expect(isDocumentComplete(CASE_DOCUMENTS, null)).toBe(false);
+    expect(isDocumentComplete(CASE_DOCUMENTS, [{ file_name: 'case.pdf' }])).toBe(true);
+  });
+
+  it('reads the answers admins see from where the form saves them, with the older top-level fallback', () => {
+    expect(getStatutoryAnswer({ statutory_declarations: { pending_admin_case: 'Yes' } }, 'pending_admin_case')).toBe('Yes');
+    expect(getStatutoryAnswer({ pending_admin_case: 'Yes' }, 'pending_admin_case')).toBe('Yes');
+    expect(getStatutoryAnswer(null, 'pending_admin_case')).toBeUndefined();
+  });
+});
 
 describe('Applicant Pooling UI definitions', () => {
   const ALLOWED_POSITIONS = ['RD', 'ARD', 'SDS', 'ASDS'];
@@ -127,7 +151,7 @@ describe('Applicant Pooling UI definitions', () => {
     expect(REQUIRED_DOCUMENTS[10].multiple).toBe(true);
     expect(REQUIRED_DOCUMENTS[10].isPdf).toBe(true);
     expect(REQUIRED_DOCUMENTS[10].isWord).toBe(true);
-    expect(REQUIRED_DOCUMENTS[10].templateUrl).toBe('https://tinyurl.com/3rdLevelForms');
+    expect(REQUIRED_DOCUMENTS[10].generated).toBe(true);
 
     const profileDoc = REQUIRED_DOCUMENTS[10];
     const samplePdf = { file_name: 'profile.pdf', mime_type: 'application/pdf' };

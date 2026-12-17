@@ -38,6 +38,22 @@ export const submitApplicationSchema = z.object({
     .min(1, 'Document attachments are required. Please upload required supporting documents.'),
 }).loose();
 
+const STATUTORY_KEYS = ['pending_admin_case', 'guilty_admin_details', 'criminally_charged_details', 'convicted_crime_details'];
+
+// A "Yes" to any statutory disclosure must come with at least one uploaded case document.
+export function validateCaseDocuments(body) {
+  const answers = body?.questionnaire_responses?.statutory_declarations;
+  const hasYes = STATUTORY_KEYS.some((key) => String(answers?.[key] ?? '').trim().toLowerCase() === 'yes');
+  if (!hasYes) return { ok: true };
+
+  const attachments = Array.isArray(body?.document_attachments) ? body.document_attachments : [];
+  if (attachments.some((doc) => doc?.doc_type === 'case_documents' && doc.binary_id)) return { ok: true };
+  return {
+    ok: false,
+    error: 'You answered "Yes" to a statutory disclosure. Please upload the Executive Summary of Pending Case/s, Copies of Complaints, Counter-Affidavits, and Other Supporting Documents.'
+  };
+}
+
 // Returns { ok: true } or { ok: false, error } for a submit-application body.
 export function validateUpperCaseNames(body) {
   const top = applicationNamesSchema.safeParse({ firstName: body?.first_name, lastName: body?.last_name });

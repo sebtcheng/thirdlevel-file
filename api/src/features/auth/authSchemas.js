@@ -22,6 +22,7 @@ export const registerBodySchema = z.object({
   assigned_division: z.string().nullish(),
   passcode: z.string().nullish(),
   isCO: z.union([z.boolean(), z.string()]).nullish(),
+  authCode: z.string().nullish(),
 });
 
 // Standard 400 body for a failed safeParse.
