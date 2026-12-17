@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 2026-12-17 — Profile and registration access control
+
+- Root cause: the profile routes checked only that a user was signed in, and `POST /api/auth/register-user` trusted the role sent by the browser (the authorization code was compared only in `Register.jsx`). Any applicant could open or edit any profile, and anyone could register as an administrator.
+- Non-administrators can now use `by-email`, `/:TLOid/profile` (GET/PUT), `/:TLOid/upload/:docType`, `/:TLOid/career-path` and `/initialize` only for records carrying their own email; others get 403. Administrators (including Regional and Division) keep their current access. `/initialize` now requires sign-in.
+- A non-administrator's `application_status` and `email` are ignored on profile save.
+- Registering as anything other than an applicant requires a valid `authCode`; the role comes from `authorization_codes`, not the request. A registration page still open from before this release must be refreshed.
+- Administrators only: `officials-kpi-summary`, `active-officials`, `position-incumbents`, `last-vacate-update`, and create/update/delete of notable achievements.
+- `PUT /api/auth/user/settings` from an applicant account no longer changes an administrator account with the same email.
+- `/uploads` is no longer served publicly; documents still open through `/api/binary/:id`.
+- New registrations skip IDs already used by application records, so two people can no longer share one `app_TLOid`.
+- **Deployment:** set a new `CO_AUTH_CODE` in the API environment and restart. Every other Central Office code is then deactivated automatically; until it is set, the old codes keep working.
+- New routes: use `middleware/requireAdmin.js` for administrator-only routes and `official-profiling/profileAccess.js` for `/:TLOid` routes.
+- No schema change. Rollback: revert this commit.
+
 ## 2026-12-17 — Case documents for statutory disclosures
 
 - Answering "Yes" to any statutory disclosure in the application questionnaire now shows a required upload (up to 10 PDFs), stored in `document_attachments` as `doc_type: case_documents`. Files are not submitted if every answer is changed back to "No".
