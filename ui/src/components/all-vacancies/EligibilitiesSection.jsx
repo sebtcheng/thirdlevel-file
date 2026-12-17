@@ -101,6 +101,10 @@ const EligibilitiesSection = ({
             <div className="space-y-4 pt-2">
                 <div>
                     <FloatingLabelInput as="select" label="What is the highest stage of the Career Executive Service (CES) eligibility process that you have passed/completed?" requiredMark className="w-full" name="ces_eligibility_stage" value={eligibilityData.ces_eligibility_stage || 'Stage 1 (CES Written Examination)'} onChange={handleChange}>
+                        {/* Keeps answers saved before the choices changed visible. */}
+                        {eligibilityData.ces_eligibility_stage && !CES_STAGES.includes(eligibilityData.ces_eligibility_stage) && (
+                            <option value={eligibilityData.ces_eligibility_stage}>{eligibilityData.ces_eligibility_stage}</option>
+                        )}
                         {CES_STAGES.map(stage => (
                             <option key={stage} value={stage}>{stage}</option>
                         ))}

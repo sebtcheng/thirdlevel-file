@@ -1,8 +1,9 @@
-// Creates the Accomplished Applicant Profile as Word and PDF. Loaded on demand: both libraries are large.
+// Creates the Accomplished Applicant Profile as Word, PDF and PowerPoint. Loaded on demand: the libraries are large.
 import JSZip from 'jszip';
 import { jsPDF } from 'jspdf';
 import templateUrl from '../../assets/nsc-applicant-profile-template.docx?url';
-import { toProfileDocument } from './applicantProfile.js';
+import { toProfileDocument, toProfileSlide } from './applicantProfile.js';
+import { createSlide, SLIDE_MIME } from './applicantProfileSlide.js';
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const WORD_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -143,12 +144,14 @@ const createPdf = (content) => {
     return pdf.output('blob');
 };
 
-export const createProfileFiles = async (profile, header) => {
+export const createProfileFiles = async (profile, header, photoUrl = '') => {
     const content = toProfileDocument(profile, header);
     const baseName = `Applicant Profile - ${header.name}`.replace(/[\\/:*?"<>|]/g, '').slice(0, 120);
     const word = await createWord(content);
+    const slide = await createSlide(toProfileSlide(profile, header), photoUrl);
     return [
         new File([createPdf(content)], `${baseName}.pdf`, { type: 'application/pdf' }),
-        new File([word], `${baseName}.docx`, { type: WORD_MIME })
+        new File([word], `${baseName}.docx`, { type: WORD_MIME }),
+        new File([slide], `${baseName}.pptx`, { type: SLIDE_MIME })
     ];
 };

@@ -1,11 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/features/pooling/repositories/documentRepository.js', () => ({
   storeApplicationDocument: vi.fn(),
   relinkApplicationDocument: vi.fn()
 }));
 
-import { uploadApplicationDocument, restoreApplicationDocument } from '../src/features/pooling/documentUpload.js';
+import express from 'express';
+import { receiveApplicationDocument, uploadApplicationDocument, restoreApplicationDocument } from '../src/features/pooling/documentUpload.js';
 import { storeApplicationDocument, relinkApplicationDocument } from '../src/features/pooling/repositories/documentRepository.js';
 import { getBinary } from '../src/features/binary/controller.js';
 import pool from '../src/config/db.js';
@@ -41,6 +42,42 @@ describe('Application document upload', () => {
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith({ success: false, error: 'Could not store the document. Please try again.' });
   });
+});
+
+describe('Upload size limits', () => {
+  let server;
+  let base;
+  beforeAll(async () => {
+    const app = express();
+    const done = (req, res) => res.json({ size: req.file.size });
+    app.post('/documents', receiveApplicationDocument, done);
+    app.post('/history/:id/documents/:docType', receiveApplicationDocument, done);
+    await new Promise((resolve) => { server = app.listen(0, resolve); });
+    base = `http://127.0.0.1:${server.address().port}`;
+  });
+  afterAll(() => new Promise((resolve) => server.close(resolve)));
+
+  const send = async (path, mb, docType) => {
+    const body = new FormData();
+    if (docType) body.append('doc_type', docType);
+    body.append('file', new Blob([Buffer.alloc(mb * 1024 * 1024)], { type: 'application/pdf' }), 'a.pdf');
+    const res = await fetch(base + path, { method: 'POST', body });
+    return { status: res.status, ...(await res.json()) };
+  };
+
+  it('accepts up to 100 MB for the two large documents only', async () => {
+    expect((await send('/documents', 100, 'innovations')).status).toBe(200);
+    expect((await send('/documents', 11, 'outstanding_accomplishments')).status).toBe(200);
+    expect((await send('/history/1/documents/innovations', 11)).status).toBe(200);
+    expect(await send('/documents', 101, 'innovations')).toMatchObject({ status: 400, error: 'Document exceeds the 100 MB limit.' });
+  }, 30000);
+
+  it('keeps every other document at 10 MB', async () => {
+    expect((await send('/documents', 10, 'pds')).status).toBe(200);
+    expect(await send('/documents', 11, 'pds')).toMatchObject({ status: 400, error: 'Document exceeds the 10 MB limit.' });
+    expect((await send('/documents', 11)).status).toBe(400);
+    expect((await send('/history/1/documents/pds', 11)).status).toBe(400);
+  }, 30000);
 });
 
 describe('Binary preview', () => {

@@ -5,6 +5,7 @@ import {
   CES_STAGES,
   DESIGNATION_PRESETS,
   REQUIRED_DOCUMENTS,
+  getMaxFileMb,
   isDocumentComplete,
   isCardComplete,
   CASE_DOCUMENTS,
@@ -131,10 +132,14 @@ describe('Applicant Pooling UI definitions', () => {
     expect(DEPED_REGIONS).toContain('Central Office');
     expect(DEPED_REGIONS).toContain('BARMM');
 
-    // 7 CES stages
-    expect(CES_STAGES).toHaveLength(7);
-    expect(CES_STAGES[0]).toBe('Appointed to a CESO Rank');
-    expect(CES_STAGES[6]).toBe('None');
+    // 10 CES stages, starting with the four CESO ranks
+    expect(CES_STAGES).toHaveLength(10);
+    expect(CES_STAGES.slice(0, 4)).toEqual(['VI', 'V', 'IV', 'III'].map(rank => `Appointed to CESO Rank ${rank}`));
+    expect(CES_STAGES[9]).toBe('None');
+
+    // Only these two documents accept files above 10 MB
+    expect(REQUIRED_DOCUMENTS.filter(d => getMaxFileMb(d) !== 10).map(d => [d.key, getMaxFileMb(d)]))
+      .toEqual([['outstanding_accomplishments', 100], ['innovations', 100]]);
 
     // 4 designation presets
     expect(DESIGNATION_PRESETS).toHaveLength(4);
