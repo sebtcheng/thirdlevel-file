@@ -103,8 +103,8 @@ const Register = () => {
         if (masterlistCheckStatus === 'already_registered') {
             found.push({ id: 'register-email', message: 'This email is already registered for this portal. Please login instead.' });
         }
-        if (isCO && formData.auth_code !== 'nVxCpLrTqWmK') {
-            found.push({ id: 'register-auth-code', message: 'Invalid Authorization Code. Please ensure you have the correct code to register as an Administrator.' });
+        if (isCO && !formData.auth_code.trim()) {
+            found.push({ id: 'register-auth-code', message: 'Enter the Authorization Code to register as an Administrator.' });
         }
         setErrors(found);
         if (found.length > 0) {
@@ -136,7 +136,8 @@ const Register = () => {
                     contactNumber: formData.contactNumber,
                     role: formData.role,
                     passcode: formData.passcode,
-                    isCO
+                    isCO,
+                    ...(isCO && { authCode: formData.auth_code })
                 })
             });
             const data = await res.json().catch(() => ({}));
@@ -164,6 +165,10 @@ const Register = () => {
                 );
 
                 setTimeout(() => navigate(redirectPath, { replace: true }), 2000);
+            } else if (isCO && res.status === 403) {
+                // The server rejected the authorization code; go back to the step where it is entered.
+                setErrors([{ id: 'register-auth-code', message: data.error }]);
+                setCurrentStep(2);
             } else {
                 setError(data.error || `Registration failed (server responded ${res.status}). Please try again.`);
             }

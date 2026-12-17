@@ -10,6 +10,7 @@ import {
 } from './tloProfileService.js';
 import { ensureOicColumn, sanitizeOicPosition, cleanDesignationOrPosition, displayPositionTitle } from '../../utils/officialRules.js';
 import { personNameSchema } from '../../utils/personName.js';
+import { isAdmin } from '../../middleware/requireAdmin.js';
 
 // Name fields edited on the profile form; digits and symbols are rejected by personNameSchema.
 const PROFILE_NAME_FIELDS = [['first_name', 'First name'], ['middle_name', 'Middle name'], ['last_name', 'Last name']];
@@ -304,6 +305,10 @@ export const updateProfile = async (req, res) => {
   const { TLOid } = req.params;
   const names = validateProfileNames(req.body);
   if (!names.ok) return res.status(400).json({ success: false, error: names.error });
+  // Only administrators decide an application's status or move a record to another email.
+  if (!isAdmin(req.user)) {
+    req.body = { ...req.body, application_status: undefined, email: undefined };
+  }
   const isMasterlist = !TLOid.startsWith('APP-') && !(TLOid.startsWith('TLO-') && TLOid.split('-').length > 2);
   const client = await pool.connect();
   try {
