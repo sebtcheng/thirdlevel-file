@@ -140,7 +140,7 @@ const AllVacancies = () => {
     const isExternal = Boolean(personalData.is_external) || personalData.plantilla_region === 'External';
 
     // The generated files are outdated when the details they were created from have changed since.
-    const profileHeader = buildProfileHeader({ appliedPosition, personalData });
+    const profileHeader = buildProfileHeader({ appliedPosition, personalData, photo: documents.id_picture });
     const profileOutdated = !isReadOnly && profileAnswers?.signature !== headerSignature(profileHeader);
     const isRequiredDocumentDone = (doc) => isCardComplete(doc, documents, isExternal) && !(doc.generated && profileOutdated);
 
@@ -150,7 +150,7 @@ const AllVacancies = () => {
             id: 'profile',
             label: 'Profile & Designation',
             icon: FiUser,
-            isComplete: Boolean(appliedPosition && targetRegion && personalData.surname && personalData.first_name && personalData.contact_number && personalData.current_position && personalData.plantilla_office)
+            isComplete: Boolean(appliedPosition && targetRegion && personalData.surname && personalData.first_name && (isReadOnly || personalData.date_of_birth) && personalData.contact_number && personalData.current_position && personalData.plantilla_office)
         },
         {
             id: 'questionnaire',
@@ -174,6 +174,7 @@ const AllVacancies = () => {
         targetRegion,
         personalData.surname,
         personalData.first_name,
+        isReadOnly || personalData.date_of_birth,
         personalData.contact_number,
         personalData.current_position,
         ...(isExternal ? [personalData.plantilla_office] : [personalData.plantilla_region, personalData.plantilla_division]),
@@ -341,6 +342,7 @@ const AllVacancies = () => {
         if (hasDuplicatePending) found.push({ id: 'timon-region', message: duplicatePositionRegionError });
         if (!personalData.surname) found.push({ id: 'field-surname', message: 'Please provide your Surname in ALL CAPS.' });
         if (!personalData.first_name) found.push({ id: 'field-first_name', message: 'Please provide your First Name in ALL CAPS.' });
+        if (!personalData.date_of_birth) found.push({ id: 'field-date_of_birth', message: 'Please provide your Date of Birth.' });
         if (!personalData.contact_number) found.push({ id: 'field-contact_number', message: 'Please provide your 11-digit mobile/telephone contact number.' });
         if (!personalData.current_position) found.push({ id: 'field-current_position', message: 'Please provide your current position title.' });
         if (personalData.is_external || personalData.plantilla_region === 'External') {

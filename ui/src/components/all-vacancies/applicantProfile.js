@@ -1,5 +1,5 @@
 // Data side of the Accomplished Applicant Profile (document 11): pre-filling, checking and formatting.
-// The Word and PDF files are produced in applicantProfileFiles.js.
+// The Word, PDF and PowerPoint files are produced in applicantProfileFiles.js and applicantProfileSlide.js.
 import { EXECUTIVE_POSITIONS, formatContactNumber } from './constants.js';
 
 const PREFILL_LIMIT = 10;
@@ -42,12 +42,17 @@ export const formatBirthDateAndAge = (value, asOf = today()) => {
     return `${long}, ${Math.floor(monthsBetween(iso, asOf) / 12)} years old`;
 };
 
-// Both dates count, so January 1 to December 31 is one year.
-export const formatDuration = (start, end) => {
-    if (!start || !end || end < start) return '';
+// Both dates count, so January 1 to December 31 is one year. Null when the dates are missing or run backwards.
+const monthsOfService = (start, end) => {
+    if (!start || !end || end < start) return null;
     const dayAfter = new Date(`${end}T00:00:00Z`);
     dayAfter.setUTCDate(dayAfter.getUTCDate() + 1);
-    const total = monthsBetween(start, dayAfter.toISOString().slice(0, 10));
+    return monthsBetween(start, dayAfter.toISOString().slice(0, 10));
+};
+
+export const formatDuration = (start, end) => {
+    const total = monthsOfService(start, end);
+    if (total === null) return '';
     const years = Math.floor(total / 12);
     const months = total % 12;
     const parts = [];
@@ -57,11 +62,13 @@ export const formatDuration = (start, end) => {
 };
 
 // Details owned by the Profile & Designation tab. They are never edited in the profile itself.
-export const buildProfileHeader = ({ appliedPosition, personalData }) => ({
+export const buildProfileHeader = ({ appliedPosition, personalData, photo }) => ({
     position: EXECUTIVE_POSITIONS.find(p => p.code === appliedPosition)?.title || appliedPosition || '',
     name: [text(personalData.surname), [text(personalData.first_name), text(personalData.middle_name)].filter(Boolean).join(' ')].filter(Boolean).join(', '),
     mobile: formatContactNumber(personalData.contact_number),
-    birth_date: toDateInput(personalData.date_of_birth)
+    birth_date: toDateInput(personalData.date_of_birth),
+    // The slide shows the ID picture, so a new picture makes the saved files outdated too.
+    photo_id: photo?.binary_id || ''
 });
 
 const eligibilityKind = (title) => {
@@ -227,6 +234,45 @@ export const toProfileDocument = (profile, header, asOf = today()) => {
         experience: rows('experience', r => [r.position, r.start ? dates(r) : '', formatDuration(r.start, r.present ? asOf : r.end), r.office], profile.experience_na),
         trainings: rows('trainings', r => [r.title, r.type, r.start ? dates(r) : '']),
         ratings: rows('ratings', r => [r.period, r.rating], profile.ratings_na)
+    };
+};
+
+// Most rows the slide has room for. The Word and PDF files list everything.
+export const SLIDE_LIMITS = { experience: 5, education: 5, ratings: 4, eligibility: 4 };
+
+const yearOf = (value) => Number(text(value).match(/\b(?:19|20)\d{2}\b/g)?.pop()) || 0;
+
+// The same profile for the one-page PowerPoint template: shortened to fit, with the newest education and ratings first.
+export const toProfileSlide = (profile, header, asOf = today()) => {
+    const rows = (key, records, columns) => {
+        const cells = records.slice(0, SLIDE_LIMITS[key]).map(columns).map(row => row.map(text));
+        return cells.length ? cells : [['N/A']];
+    };
+    const shortDuration = (start, end) => {
+        const total = monthsOfService(start, end);
+        if (total === null) return '';
+        const years = Math.floor(total / 12);
+        const months = total % 12;
+        return [years && `${years} yr${years > 1 ? 's' : ''}.`, months && `${months} mo${months > 1 ? 's' : ''}.`].filter(Boolean).join(', ') || 'Less than 1 mo.';
+    };
+    const shortEligibility = (title) => text(title)
+        .replace(/^CES: (Appointed to )?/, '')
+        .replace(/^CESO Rank /, 'CESO ')
+        .replace(/^.*\((EMT|LET)\)$/, '$1');
+    // Kept in the applicant's own order, which they can change in the editor.
+    const experience = profile.experience_na ? [] : filledRows(profile.experience);
+    const education = [...filledRows(profile.graduate), ...filledRows(profile.college)].sort((a, b) => yearOf(b.year) - yearOf(a.year));
+    const ratings = profile.ratings_na ? [] : filledRows(profile.ratings).sort((a, b) => yearOf(b.period) - yearOf(a.period));
+    const birthDate = toDateInput(header.birth_date);
+    return {
+        position: header.position,
+        name: header.name,
+        assignment: toProfileDocument(profile, header, asOf).assignment,
+        age: birthDate ? String(Math.floor(monthsBetween(birthDate, asOf) / 12)) : '',
+        experience: rows('experience', experience, r => [r.position, r.office, shortDuration(r.start, r.present ? asOf : r.end)]),
+        education: rows('education', education, r => [r.school, r.course, r.year]),
+        ratings: rows('ratings', ratings, r => [r.period, r.rating]),
+        eligibility: rows('eligibility', filledRows(profile.eligibility), r => [shortEligibility(r.title), toUsDate(r.date)])
     };
 };
 

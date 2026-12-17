@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X as FiX, Plus as FiPlus, Trash as FiTrash2, SpinnerGap as FiLoader, FloppyDisk as FiSave, Info as FiInfo } from '@phosphor-icons/react';
+import { X as FiX, Plus as FiPlus, Trash as FiTrash2, SpinnerGap as FiLoader, FloppyDisk as FiSave, Info as FiInfo, DotsSixVertical as FiGrip, CaretUp as FiUp, CaretDown as FiDown } from '@phosphor-icons/react';
 import Swal from 'sweetalert2';
 import FloatingLabelInput from '../forms/FloatingLabelInput.jsx';
 import FormErrorSummary from '../forms/FormErrorSummary.jsx';
@@ -36,12 +36,13 @@ const loadTimonProfile = async (email, token) => {
     }
 };
 
-const ApplicantProfileEditor = ({ header, formData, onSave, onClose }) => {
+const ApplicantProfileEditor = ({ header, formData, isExternal = false, onSave, onClose }) => {
     const { user, token } = useAuth();
     const [profile, setProfile] = useState(() => readDraft(user));
     const [showErrors, setShowErrors] = useState(false);
     const [saving, setSaving] = useState(false);
     const scrollRef = useRef(null);
+    const [drag, setDrag] = useState(null); // { key, from, over } while a row is being dragged.
 
     useEffect(() => {
         if (profile) return undefined;
@@ -76,6 +77,53 @@ const ApplicantProfileEditor = ({ header, formData, onSave, onClose }) => {
         return { ...prev, [key]: rows.length ? rows : [{ ...EMPTY_ROWS[key] }] };
     });
 
+    const moveRow = (key, from, to) => setProfile(prev => {
+        if (to < 0 || to >= prev[key].length || from === to) return prev;
+        const rows = [...prev[key]];
+        rows.splice(to, 0, ...rows.splice(from, 1));
+        return { ...prev, [key]: rows };
+    });
+
+    // Only the handle starts a drag, so text in the fields can still be selected.
+    const dropZone = (key, index) => ({
+        onDragOver: (e) => {
+            if (drag?.key !== key) return;
+            e.preventDefault();
+            if (drag.over !== index) setDrag({ ...drag, over: index });
+        },
+        onDrop: (e) => {
+            if (drag?.key !== key) return;
+            e.preventDefault();
+            moveRow(key, drag.from, index);
+            setDrag(null);
+        }
+    });
+    const renderMoveControls = (key, index, title) => (
+        <div className="mt-5 flex shrink-0 flex-col items-center text-secondary">
+            <button type="button" onClick={() => moveRow(key, index, index - 1)} disabled={index === 0} className="rounded p-1 hover:bg-brand-50 hover:text-brand-800 disabled:opacity-30" aria-label={`Move ${title} row ${index + 1} up`} title="Move up">
+                <FiUp size={16} />
+            </button>
+            <span
+                draggable
+                onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', '');
+                    e.dataTransfer.setDragImage(e.currentTarget.closest('[data-row]'), 20, 20);
+                    setDrag({ key, from: index, over: index });
+                }}
+                onDragEnd={() => setDrag(null)}
+                className="cursor-grab rounded p-1 hover:bg-brand-50 hover:text-brand-800 active:cursor-grabbing"
+                title="Drag to change the order"
+                aria-hidden="true"
+            >
+                <FiGrip size={20} />
+            </span>
+            <button type="button" onClick={() => moveRow(key, index, index + 1)} disabled={index === profile[key].length - 1} className="rounded p-1 hover:bg-brand-50 hover:text-brand-800 disabled:opacity-30" aria-label={`Move ${title} row ${index + 1} down`} title="Move down">
+                <FiDown size={16} />
+            </button>
+        </div>
+    );
+
     const handleSave = async () => {
         if (missing.length > 0) {
             setShowErrors(true);
@@ -85,7 +133,7 @@ const ApplicantProfileEditor = ({ header, formData, onSave, onClose }) => {
         setSaving(true);
         try {
             const { createProfileFiles } = await import('./applicantProfileFiles.js');
-            const files = await createProfileFiles(profile, header);
+            const files = await createProfileFiles(profile, header, header.photo_id ? apiUrl(`/api/binary/${header.photo_id}`) : '');
             const { omitted: _omitted, ...answers } = profile;
             const saved = await onSave(files, { ...header, ...answers, signature: headerSignature(header) });
             if (saved) onClose();
@@ -120,7 +168,7 @@ const ApplicantProfileEditor = ({ header, formData, onSave, onClose }) => {
         />
     );
 
-    const renderSection = (key, title, note, renderRow, addLabel, notApplicable) => (
+    const renderSection = (key, title, note, renderRow, addLabel, notApplicable, reminder, sortable = false) => (
         <section className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-2 border-b border-muted pb-2">
                 <div>
@@ -134,10 +182,21 @@ const ApplicantProfileEditor = ({ header, formData, onSave, onClose }) => {
                     </label>
                 )}
             </div>
+            {reminder && (
+                <p role="note" className="flex items-start gap-2 rounded-md border border-warning-200 bg-warning-50 px-3 py-2 text-[13px] font-semibold text-warning-700">
+                    <FiInfo size={16} className="mt-0.5 shrink-0" /> {reminder}
+                </p>
+            )}
             {!(notApplicable && profile[notApplicable]) && (
                 <>
                     {profile[key].map((row, i) => (
-                        <div key={i} className="flex items-start gap-2 rounded-md border border-muted p-3">
+                        <div
+                            key={i}
+                            data-row
+                            {...(sortable ? dropZone(key, i) : {})}
+                            className={`flex items-start gap-2 rounded-md border p-3 ${drag?.key === key && drag.over === i && drag.from !== i ? 'border-brand-800 bg-brand-50' : 'border-muted'} ${drag?.key === key && drag.from === i ? 'opacity-50' : ''}`}
+                        >
+                            {sortable && profile[key].length > 1 && renderMoveControls(key, i, title)}
                             <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">{renderRow(row, i)}</div>
                             <button
                                 type="button"
@@ -191,7 +250,7 @@ const ApplicantProfileEditor = ({ header, formData, onSave, onClose }) => {
                             {showErrors && <FormErrorSummary errors={missing} title="Please complete these fields" />}
                             <p className="flex items-start gap-2 rounded-md border border-brand-200 bg-brand-50 p-3 text-[13px] text-heading">
                                 <FiInfo size={18} className="mt-0.5 shrink-0 text-brand-800" />
-                                We filled in what you already provided. Check every detail, complete the highlighted fields, then save. The Word and PDF files are created for you.
+                                We filled in what you already provided. Check every detail, complete the highlighted fields, then save. The PDF, Word and PowerPoint files are created for you.
                             </p>
 
                             <section className="space-y-3">
@@ -209,6 +268,11 @@ const ApplicantProfileEditor = ({ header, formData, onSave, onClose }) => {
                                     ))}
                                 </dl>
                                 <p className="text-[13px] text-secondary">To change the details above, close this window and go to the Profile & Designation tab.</p>
+                                {!header.photo_id && (
+                                    <p role="note" className="flex items-start gap-2 rounded-md border border-warning-200 bg-warning-50 px-3 py-2 text-[13px] font-semibold text-warning-700">
+                                        <FiInfo size={16} className="mt-0.5 shrink-0" /> The PowerPoint uses your ID picture. Upload it first (item 10), or you will need to save this profile again.
+                                    </p>
+                                )}
                                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
                                     {[['current_position', 'Current Position and Assignment'], ['current_designation', 'Current Designation and Assignment'], ['email', 'Email Address']].map(([name, label]) => (
                                         <FloatingLabelInput key={name} {...field(profileFieldId(name))} label={label} requiredMark value={profile[name]} maxLength={250} onChange={e => setField(name, e.target.value)} />
@@ -239,7 +303,8 @@ const ApplicantProfileEditor = ({ header, formData, onSave, onClose }) => {
                                         Length: <span className="font-semibold text-heading">{formatDuration(row.start, row.present ? today() : row.end) || '-'}</span>
                                     </p>
                                 </>
-                            ), 'Add managerial experience', 'experience_na')}
+                            ), 'Add managerial experience', 'experience_na',
+                            'Managerial positions must be from recent dates. List your most recent position first. Drag a position by its handle, or use the arrows, to change the order.', true)}
                             {renderSection('trainings', 'Relevant Training / Workshops / Seminars (Leadership / Managerial)', `Leave blank if none.${omittedNote('trainings', 'trainings')}`, (row, i) => (
                                 <>
                                     {cell('trainings', i, 'title', 'Training', { className: 'sm:col-span-2 lg:col-span-12' })}
@@ -251,12 +316,13 @@ const ApplicantProfileEditor = ({ header, formData, onSave, onClose }) => {
                                     {cell('trainings', i, 'end', 'To', { className: 'lg:col-span-4', type: 'date', min: row.start || undefined })}
                                 </>
                             ), 'Add training')}
-                            {renderSection('ratings', 'Performance Ratings', 'Required. Last two (2) years, OPCRF and CESPES.', (_row, i) => (
+                            {renderSection('ratings', 'Performance Ratings', isExternal ? 'Required.' : 'Required. Last two (2) years, OPCRF and CESPES.', (_row, i) => (
                                 <>
-                                    {cell('ratings', i, 'period', 'Rating Period', { className: 'lg:col-span-8', placeholder: 'e.g. 2025 (OPCRF)' })}
+                                    {cell('ratings', i, 'period', 'Rating Period', { className: 'lg:col-span-8', placeholder: isExternal ? 'e.g. 2025' : 'e.g. 2025 (OPCRF)' })}
                                     {cell('ratings', i, 'rating', 'Rating / Score', { className: 'lg:col-span-4', maxLength: 50 })}
                                 </>
-                            ), 'Add rating', 'ratings_na')}
+                            ), 'Add rating', 'ratings_na',
+                            isExternal ? 'For external applicants: enter your most recent performance rating.' : undefined)}
                         </>
                     )}
                 </div>

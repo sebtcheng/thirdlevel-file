@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildInitialProfile, buildProfileHeader, formatBirthDateAndAge, formatDuration,
-  headerSignature, toDateInput, toProfileDocument, validateProfile
+  headerSignature, toDateInput, toProfileDocument, toProfileSlide, validateProfile
 } from '../src/components/all-vacancies/applicantProfile.js';
 
 const personalData = {
@@ -75,6 +75,34 @@ describe('applicant profile', () => {
     expect(content.graduate).toEqual([['N/A', '', '', '']]);
     const backwards = { ...complete(), experience_na: false, experience: [{ position: 'P', office: 'O', start: '2024-01-01', end: '2023-01-01', present: false }] };
     expect(validateProfile(backwards, header).map(e => e.id)).toEqual(['profile-experience-0-end']);
+  });
+
+  it('prepares the slide with experience in the order entered, newest education and ratings first, and short labels', () => {
+    const job = (position, start, end) => ({ position, office: 'O', start, end, present: !end });
+    const slide = toProfileSlide({
+      ...complete(),
+      experience_na: false,
+      experience: [
+        job('NOW', '2024-01-01', ''), job('A', '2012-01-01', '2013-02-28'), job('B', '2014-01-01', '2014-12-31'),
+        job('C', '2015-01-01', '2015-12-31'), job('D', '2016-01-01', '2016-12-31'), job('SIXTH', '2000-01-01', '2000-12-31')
+      ],
+      graduate: [{ course: 'PHD', school: 'UP', year: '2010', honors: '' }],
+      eligibility: [{ title: 'CES: Appointed to CESO Rank VI', date: '2024-04-12', rating: '' }, { title: 'Educational Management Test (EMT)', date: '', rating: '' }],
+      ratings: [{ period: '2023', rating: '4' }, { period: '2025', rating: '5' }]
+    }, header, '2026-03-14');
+    expect(slide.age).toBe('50');
+    expect(slide.experience.map(r => r[0])).toEqual(['NOW', 'A', 'B', 'C', 'D']);
+    expect(slide.experience[0][2]).toBe('2 yrs., 2 mos.');
+    expect(slide.experience[1][2]).toBe('1 yr., 2 mos.');
+    expect(slide.education.map(r => r[2])).toEqual(['2010', '1996']);
+    expect(slide.eligibility).toEqual([['CESO VI', '04/12/2024'], ['EMT', '']]);
+    expect(slide.ratings[0]).toEqual(['2025', '5']);
+    expect(toProfileSlide(complete(), header).experience).toEqual([['N/A']]);
+  });
+
+  it('asks for a new save when the ID picture changes', () => {
+    const withPhoto = buildProfileHeader({ appliedPosition: 'SDS', personalData, photo: { binary_id: 'x' } });
+    expect(headerSignature(withPhoto)).not.toBe(headerSignature(header));
   });
 
   it('detects when the application details behind the files change', () => {

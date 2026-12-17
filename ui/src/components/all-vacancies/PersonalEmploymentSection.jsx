@@ -21,6 +21,7 @@ const PersonalEmploymentSection = ({
     setPersonalData
 }) => {
     const { token } = useAuth();
+    const birthDateError = fieldErrors.find((er) => er.id === 'field-date_of_birth')?.message;
     const [tloPositions, setTloPositions] = useState([]);
     const [regionDivisions, setRegionDivisions] = useState({});
 
@@ -158,10 +159,15 @@ const PersonalEmploymentSection = ({
             {/* Date of Birth & Telephone */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <label className="mb-1.5 block text-[13px] font-semibold leading-4 text-heading">Date of Birth</label>
+                    <label htmlFor="field-date_of_birth" className={`mb-1.5 block text-[13px] font-semibold leading-4 ${birthDateError ? 'text-danger-700' : 'text-heading'}`}>
+                        Date of Birth<span className="ml-0.5 text-danger-700" aria-hidden="true">*</span>
+                    </label>
                     <MantineProvider withGlobalClasses={false}>
                         <DatePickerInput
+                            id="field-date_of_birth"
                             name="date_of_birth"
+                            error={Boolean(birthDateError)}
+                            aria-describedby={birthDateError ? 'field-date_of_birth-error' : undefined}
                             placeholder="Select date"
                             valueFormat="YYYY-MM-DD"
                             maxDate={new Date()}
@@ -171,7 +177,11 @@ const PersonalEmploymentSection = ({
                             styles={{ input: { height: 44, fontSize: 15, borderRadius: 6 } }}
                         />
                     </MantineProvider>
-                    <span className="text-[13px] text-slate-400 block mt-1">Cannot be a future date</span>
+                    {birthDateError ? (
+                        <p id="field-date_of_birth-error" className="mt-1 text-[13px] font-medium text-danger-700">{birthDateError}</p>
+                    ) : (
+                        <span className="text-[13px] text-slate-400 block mt-1">Cannot be a future date</span>
+                    )}
                 </div>
 
                 <div>

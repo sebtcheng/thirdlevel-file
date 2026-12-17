@@ -38,6 +38,15 @@ export const submitApplicationSchema = z.object({
     .min(1, 'Document attachments are required. Please upload required supporting documents.'),
 }).loose();
 
+// Date of birth (YYYY-MM-DD) is required and cannot be in the future.
+export function validateBirthDate(body) {
+  const value = body?.questionnaire_responses?.personal_employment?.date_of_birth;
+  if (!value) return { ok: false, error: 'Date of birth is required.' };
+  if (!z.iso.date().safeParse(value).success) return { ok: false, error: 'Date of birth must be a valid date.' };
+  if (Date.parse(value) > Date.now()) return { ok: false, error: 'Date of birth cannot be in the future.' };
+  return { ok: true };
+}
+
 const STATUTORY_KEYS = ['pending_admin_case', 'guilty_admin_details', 'criminally_charged_details', 'convicted_crime_details'];
 
 // A "Yes" to any statutory disclosure must come with at least one uploaded case document.
