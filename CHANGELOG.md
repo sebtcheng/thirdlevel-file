@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-12-17 — Applicant Profile is filled in, not uploaded
+
+- Document 11 (Accomplished Applicant Profile) is now an in-app editor, pre-filled from the application form and the applicant's TIMON profile. Saving creates the PDF and Word files and attaches them as `applicant_profile_doc`, so admin review is unchanged.
+- The Word file is produced from the official NSC template, stored at `ui/src/assets/nsc-applicant-profile-template.docx`. `applicantProfileFiles.js` finds its tables and rows by position: if the template changes, update both.
+- Answers are saved in `questionnaire_responses.applicant_profile`. Changing the position, name, mobile number or birth date afterwards marks the files as outdated until the profile is saved again.
+- No schema change. Earlier uploads still open. Rollback: revert this commit.
 ## 2026-12-17 — Profile and registration access control
 
 - Root cause: the profile routes checked only that a user was signed in, and `POST /api/auth/register-user` trusted the role sent by the browser (the authorization code was compared only in `Register.jsx`). Any applicant could open or edit any profile, and anyone could register as an administrator.
