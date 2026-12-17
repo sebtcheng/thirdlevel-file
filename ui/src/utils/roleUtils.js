@@ -10,3 +10,15 @@ export const normalizeRole = (role) => {
         })
         .join(' ');
 };
+
+const ADMIN_PAGES = ['/home', '/officials-registry', '/control-center', '/notable-achievements', '/settings', '/admin', '/main-dashboard'];
+
+// Whether the login page should act as the Central Office (admin) login. Landing page buttons say so
+// in location.state.isCO; after signing out or opening an admin link only the return URL is known.
+export const isAdminPortalLogin = (location) => {
+    if (typeof location?.state?.isCO === 'boolean') return location.state.isCO;
+    const params = new URLSearchParams(location?.search || '');
+    const target = params.get('returnUrl') || params.get('redirect') || location?.state?.redirectTo || location?.state?.returnUrl || '';
+    const path = String(target).split(/[?#]/)[0];
+    return ADMIN_PAGES.some(page => path === page || path.startsWith(`${page}/`));
+};
