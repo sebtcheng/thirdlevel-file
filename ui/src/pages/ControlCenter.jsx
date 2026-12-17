@@ -25,7 +25,7 @@ export default function ControlCenter() {
         fetch(apiUrl('/api/pooling/status'), { signal: controller.signal })
             .then(async res => {
                 const data = await res.json();
-                if (!res.ok || !data.success) throw new Error('Unable to load vacancies availability.');
+                if (!res.ok || !data.success) throw new Error('Unable to load Application Portal availability.');
                 setStatus(data);
                 setStartDate(manilaDate(data.intake_start_date));
                 setEndDate(manilaDate(data.intake_end_date));
@@ -45,7 +45,7 @@ export default function ControlCenter() {
                 body: JSON.stringify(payload)
             });
             const data = await res.json();
-            if (!res.ok || !data.success) throw new Error(data.error || 'Unable to update vacancies availability.');
+            if (!res.ok || !data.success) throw new Error(data.error || 'Unable to update Application Portal availability.');
             setStatus(data);
             setMessage(successMessage);
         } catch (err) {
@@ -69,7 +69,7 @@ export default function ControlCenter() {
     return (
         <AdminLayout
             pageTitle="Control Center"
-            pageSubtitle="Manage public access to vacancies and application submissions."
+            pageSubtitle="Manage public access to the Application Portal and application submissions."
         >
             <main className="p-6 md:p-8 flex-1 w-full">
                 {error && <p role="alert" className="mb-4 rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 font-body text-[14px] text-[#B42318]">{error}</p>}
@@ -81,7 +81,7 @@ export default function ControlCenter() {
                 )}
                 {status && (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-                        {/* Left Card: Portal Access (Vacancies) */}
+                        {/* Left Card: Portal Access (Application Portal) */}
                         <section className="card-surface rounded-xl p-6 flex flex-col justify-between h-full">
                             <div>
                                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -89,14 +89,14 @@ export default function ControlCenter() {
                                         <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${status.is_intake_active ? 'bg-success-50 text-success-700' : 'bg-danger-50 text-[#B42318]'}`}>
                                             {status.is_intake_active ? <LockOpen size={20} /> : <Lock size={20} />}
                                         </div>
-                                        <h2 className="font-ui text-[17px] font-bold text-[#0B2A4A]">Vacancies</h2>
+                                        <h2 className="font-ui text-[17px] font-bold text-[#0B2A4A]">Application Portal</h2>
                                     </div>
                                     <span className={`inline-flex items-center rounded-full border px-3 py-1 font-ui text-[12px] font-bold ${status.isOpen ? 'border-success-200 bg-success-50 text-success-700' : 'border-danger-200 bg-danger-50 text-[#B42318]'}`}>
                                         {status.is_intake_active ? 'Unlocked' : 'Locked'} · Public portal: {status.isOpen ? 'Open' : 'Closed'}
                                     </span>
                                 </div>
                                 <p className="mt-4 font-body text-[14px] leading-relaxed text-[#566176]">
-                                    Locking closes the Vacancies portal and prevents new submissions. Unlocking allows access during the configured application window.
+                                    Locking closes the Application Portal and prevents new submissions. Unlocking allows access during the configured application window.
                                 </p>
                             </div>
 
@@ -104,11 +104,11 @@ export default function ControlCenter() {
                                 <button
                                     type="button"
                                     disabled={busy}
-                                    onClick={() => saveSettings({ is_intake_active: !status.is_intake_active }, status.is_intake_active ? 'Vacancies locked. New submissions are blocked.' : 'Vacancies unlocked. Application dates still apply.')}
+                                    onClick={() => saveSettings({ is_intake_active: !status.is_intake_active }, status.is_intake_active ? 'Application Portal locked. New submissions are blocked.' : 'Application Portal unlocked. Application dates still apply.')}
                                     className="inline-flex items-center gap-2 rounded-lg bg-[#0B2A4A] px-5 py-2.5 font-ui text-[13.5px] font-bold text-white hover:opacity-95 disabled:opacity-50 transition-opacity"
                                 >
                                     {busy ? <SpinnerGap size={18} className="animate-spin" /> : status.is_intake_active ? <Lock size={18} /> : <LockOpen size={18} />}
-                                    {busy ? 'Saving…' : status.is_intake_active ? 'Lock Vacancies' : 'Unlock Vacancies'}
+                                    {busy ? 'Saving…' : status.is_intake_active ? 'Lock Application Portal' : 'Unlock Application Portal'}
                                 </button>
                             </div>
                         </section>
