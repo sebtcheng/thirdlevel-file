@@ -369,7 +369,7 @@ const NexusGate = () => {
                         <h2 className="nexus-card-title">Application Portal</h2>
                         <span className="nexus-sub-tag text-brand-700">APPLY FOR THIRD LEVEL POSITIONS</span>
                         <p className="nexus-card-desc mt-1">
-                            Submit your application for Third Level positions, upload the required documents, and view your submitted applications. Applications are screened and approved by the National Search Committee (NSC)-Screening Committee.
+                            Submit your application for Third Level positions, upload the required documents, and view your submitted applications. Applications are screened and approved by the National Search Committee - Screening Committee (NSCSC).
                         </p>
                     </div>
 
