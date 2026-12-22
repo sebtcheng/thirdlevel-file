@@ -243,13 +243,19 @@ export const getOfficials = async (req, res) => {
               EXISTS (SELECT 1 FROM tlo_accomplishment_records ac WHERE ac.source_table = 'masterlist' AND ac.tlo_id = m."TLOid")
             THEN 10 ELSE 0 END) +
             (CASE WHEN 
-              m.pds_binary_id IS NOT NULL AND m.service_records_binary_id IS NOT NULL
+              m.pds_binary_id IS NOT NULL AND m.service_records_binary_id IS NOT NULL AND
+              (COALESCE(m.is_applying_for_position, false) = false OR (m.wes_binary_id IS NOT NULL AND m.cv_binary_id IS NOT NULL))
             THEN 10 ELSE 0 END) +
             (CASE WHEN 
               m.pending_admin_case IS NOT NULL AND m.pending_admin_case != '' AND (
                 (m.guilty_admin_details IS NOT NULL AND m.criminally_charged_details IS NOT NULL AND m.convicted_crime_details IS NOT NULL) OR
                 (UPPER(m.pending_admin_case) IN ('NO', 'NONE', 'N/A'))
-              )
+              ) AND
+              (COALESCE(m.is_applying_for_position, false) = false OR (
+                NULLIF(m.ombudsman_clearance_binary_id, '') IS NOT NULL AND NULLIF(m.sandiganbayan_clearance_binary_id, '') IS NOT NULL AND
+                NULLIF(m.csc_clearance_binary_id, '') IS NOT NULL AND NULLIF(m.nbi_clearance_binary_id, '') IS NOT NULL AND
+                m.deped_clearance_binary_id IS NOT NULL
+              ))
             THEN 10 ELSE 0 END) +
             (CASE WHEN 
               m.dpa_consented_at IS NOT NULL

@@ -2,7 +2,7 @@ import { motion } from '../../utils/staticElements.jsx';
 import { User as FiUser, CaretLeft as FiChevronLeft, Lock as FiLock } from '@phosphor-icons/react';
 import { apiUrl } from '../../utils/api';
 
-const HeaderBanner = ({ TLOid, applicationId, applicationStatus, completeness, fullName, handleEditToggle, isEditing, isTlo, logout, navigate, profile }) => {
+const HeaderBanner = ({ TLOid, applicationId, applicationStatus, completeness, fullName, handleEditToggle, isEditing, isTlo, logout, navigate, onSwitchRecord, profile }) => {
   return (
     <>
                 <div className="bg-brand-800 text-white relative overflow-hidden shadow-lg border-b-2 border-brand-700/20 py-3 px-4 sm:px-6 xl:px-0 shrink-0">
@@ -50,6 +50,11 @@ const HeaderBanner = ({ TLOid, applicationId, applicationStatus, completeness, f
                                             <span className="flex items-center gap-1">
                                                 • {TLOid}
                                             </span>
+                                        )}
+                                        {onSwitchRecord && (
+                                            <button type="button" onClick={onSwitchRecord} className="rounded-full border border-white/40 px-2.5 py-0.5 text-[12px] font-semibold text-white hover:bg-white/10">
+                                                Switch record
+                                            </button>
                                         )}
                                         {applicationId && (
                                             <>

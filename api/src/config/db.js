@@ -5,6 +5,10 @@ import { instrumentPool } from '../devtools/pg-pool-instrument.ts';
 
 dotenv.config({ path: resolveEnvPath() });
 
+// Return DATE columns as 'YYYY-MM-DD'. By default pg builds a Date at local midnight, which becomes the
+// previous day once sent as UTC JSON from a Philippine-time server, and each profile save stored that day.
+pg.types.setTypeParser(pg.types.builtins.DATE, value => value);
+
 const pool = new pg.Pool(process.env.DATABASE_URL ? {
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_URL.includes('azure') ? { rejectUnauthorized: false } : false,

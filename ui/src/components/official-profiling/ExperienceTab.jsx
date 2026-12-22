@@ -1,9 +1,34 @@
 import { motion } from '../../utils/staticElements.jsx';
-import { Medal as FiAward, CaretLeft as FiChevronLeft, Plus as FiPlus, Trash as FiTrash2, Clock as FiClock, Pulse as FiActivity } from '@phosphor-icons/react';
+import { CheckCircle as FiCheckCircle, Medal as FiAward, CaretLeft as FiChevronLeft, Plus as FiPlus, Trash as FiTrash2, Clock as FiClock, Pulse as FiActivity } from '@phosphor-icons/react';
 import ModernDatePicker from '../ModernDatePicker';
 import { PREVIOUS_POSITION_OPTIONS } from './constants';
 import { SectionLabel } from './formParts';
 import FloatingLabelInput from '../forms/FloatingLabelInput.jsx';
+
+// On = still in this position: the To date stays blank and the years keep counting up to today.
+const PresentSwitch = ({ checked, disabled, onChange }) => (
+    <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        disabled={disabled}
+        title={disabled ? 'Choose the From date first' : undefined}
+        onClick={() => onChange(!checked)}
+        className="mt-2 flex w-full items-center justify-between gap-2 rounded-md px-1 py-1 text-[13px] font-semibold text-brand-800 disabled:cursor-not-allowed disabled:text-slate-500"
+    >
+        Present
+        <span className={`h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors duration-200 ${checked ? 'bg-brand-700' : 'bg-slate-300'}`}>
+            <span className={`block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
+        </span>
+    </button>
+);
+
+// Takes the place of the To date while Present is on.
+const PresentField = ({ isEditing }) => (
+    <div className="flex h-11 w-full items-center gap-2 rounded-md border border-success-700/30 bg-success-50 px-3 text-[15px] font-semibold text-success-700 md:h-10">
+        <FiCheckCircle size={18} className="shrink-0" /> {isEditing ? 'Until today' : 'Present'}
+    </div>
+);
 
 const ExperienceTab = ({ handleAddPosition, handleRemovePosition, history, historyLoading, isEditing, prevPositions, profile, setPrevPositions, tab }) => {
   return (
@@ -82,7 +107,7 @@ const ExperienceTab = ({ handleAddPosition, handleRemovePosition, history, histo
                                                         <div className="bg-white border-2 border-brand-800 rounded-lg p-5 lg:p-6 shadow-none">
                                                             <SectionLabel color="var(--color-brand-800)">Previous Positions Held</SectionLabel>
                                                             <div className="space-y-3">
-                                                                <div className="hidden xl:grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_140px_140px_80px_44px] gap-3 px-2">
+                                                                <div className="hidden xl:grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_160px_160px_80px_44px] gap-3 px-2">
                                                                     {['Position', 'Office / Division', 'From', 'To', 'OIC?', ''].map(h => <span key={h} className="text-[13px] font-black text-slate-400 uppercase tracking-widest">{h}</span>)}
                                                                 </div>
                                                                 {prevPositions.map((pos, idx) => (
@@ -91,7 +116,7 @@ const ExperienceTab = ({ handleAddPosition, handleRemovePosition, history, histo
                                                                             const isPrevPosOthers = pos.position_name === 'Others' || (pos.position_name && !PREVIOUS_POSITION_OPTIONS.some(o => o.toUpperCase() === pos.position_name.toUpperCase()));
                                                                             return (
                                                                                 <>
-                                                                                    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_140px_140px_80px_44px] gap-4 xl:gap-3 items-start xl:items-center bg-slate-50/40 hover:bg-transparent p-4 md:p-6 xl:p-4 rounded-2xl border-2 border-slate-200/60 transition-colors shadow-sm relative z-10">
+                                                                                    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_160px_160px_80px_44px] gap-4 xl:gap-3 items-start bg-slate-50/40 hover:bg-transparent p-4 md:p-6 xl:p-4 rounded-2xl border-2 border-slate-200/60 transition-colors shadow-sm relative z-10">
                                                                                         <div className="flex flex-col gap-1.5 w-full">
                                                                                             <span className="text-[13px] font-black text-slate-400 uppercase tracking-widest xl:hidden">Position</span>
                                                                                             <FloatingLabelInput as="select" label="Select Position" className="min-w-0" disabled={!isEditing} value={isPrevPosOthers ? 'Others' : (pos.position_name?.toUpperCase() || '')} onChange={e => setPrevPositions(p => p.map((x, i) => i === idx ? { ...x, position_name: e.target.value } : x))}>
@@ -107,28 +132,29 @@ const ExperienceTab = ({ handleAddPosition, handleRemovePosition, history, histo
                                                                                             <span className="text-[13px] font-black text-slate-400 uppercase tracking-widest xl:hidden">Office / Division</span>
                                                                                             <FloatingLabelInput label="Office" className="min-w-0" disabled={!isEditing} type="text" value={pos.office || ''} onChange={e => setPrevPositions(p => p.map((x, i) => i === idx ? { ...x, office: e.target.value } : x))} placeholder="Office" />
                                                                                         </div>
-                                                                                        <div className="flex flex-col gap-1.5 w-full">
+                                                                                        <div className="flex flex-col gap-1.5 w-full xl:pt-[22px]">
                                                                                             <span className="text-[13px] font-black text-slate-400 uppercase tracking-widest xl:hidden">From Date</span>
                                                                                             <div className="relative">
                                                                                                 <ModernDatePicker disabled={!isEditing} value={pos.start_date ? pos.start_date.split('T')[0] : ''} onChange={val => setPrevPositions(p => p.map((x, i) => i === idx ? { ...x, start_date: val } : x))} className="bg-white border-2 border-slate-200 focus:border-brand-700 focus:ring-2 focus:ring-blue-50/50 rounded-xl px-3 h-11 md:h-10 !py-0 !border !text-[15px] font-semibold text-slate-800 outline-none transition-all w-full !shadow-none" />
                                                                                             </div>
                                                                                         </div>
-                                                                                        <div className="flex flex-col gap-1.5 w-full">
+                                                                                        <div className="flex flex-col gap-1.5 w-full xl:pt-[22px]">
                                                                                             <span className="text-[13px] font-black text-slate-400 uppercase tracking-widest xl:hidden">To Date</span>
                                                                                             <div className="relative">
-                                                                                                <ModernDatePicker disabled={!isEditing} value={pos.end_date ? pos.end_date.split('T')[0] : ''} onChange={val => setPrevPositions(p => p.map((x, i) => i === idx ? { ...x, end_date: val } : x))} minDate={pos.start_date ? new Date(pos.start_date) : undefined} className="bg-white border-2 border-slate-200 focus:border-brand-700 focus:ring-2 focus:ring-blue-50/50 rounded-xl px-3 h-11 md:h-10 !py-0 !border !text-[15px] font-semibold text-slate-800 outline-none transition-all w-full !shadow-none" />
+                                                                                                {pos.is_current ? <PresentField isEditing={isEditing} /> : <ModernDatePicker disabled={!isEditing} value={pos.end_date ? pos.end_date.split('T')[0] : ''} onChange={val => setPrevPositions(p => p.map((x, i) => i === idx ? { ...x, end_date: val } : x))} minDate={pos.start_date ? new Date(pos.start_date) : undefined} className="bg-white border-2 border-slate-200 focus:border-brand-700 focus:ring-2 focus:ring-blue-50/50 rounded-xl px-3 h-11 md:h-10 !py-0 !border !text-[15px] font-semibold text-slate-800 outline-none transition-all w-full !shadow-none" />}
                                                                                                 {pos.start_date && pos.end_date && new Date(pos.end_date) <= new Date(pos.start_date) && (
-                                                                                                    <p className="text-red-500 text-[13px] mt-1 font-semibold absolute -bottom-5">Must be after From Date.</p>
+                                                                                                    <p className="text-red-500 text-[13px] mt-1 font-semibold">Must be after From Date.</p>
                                                                                                 )}
+                                                                                                {isEditing && <PresentSwitch checked={Boolean(pos.is_current)} disabled={!pos.start_date} onChange={checked => setPrevPositions(p => p.map((x, i) => i === idx ? { ...x, is_current: checked, end_date: checked ? '' : x.end_date, status: checked ? 'Active' : 'Inactive' } : x))} />}
                                                                                             </div>
                                                                                         </div>
-                                                                                        <div className="flex flex-col gap-1.5 w-full">
+                                                                                        <div className="flex flex-col gap-1.5 w-full xl:pt-[22px]">
                                                                                             <span className="text-[13px] font-black text-slate-400 uppercase tracking-widest xl:hidden">OIC Status</span>
                                                                                             <button onClick={() => setPrevPositions(p => p.map((x, i) => i === idx ? { ...x, oic_positions: [...(x.oic_positions || []), { id: `tmp-oic-${Date.now()}`, oic_position_name: '', oic_office: '', oic_start_date: '', oic_end_date: '' }] } : x))} className="flex items-center justify-center gap-1 text-[13px] font-black uppercase py-2 px-1 rounded-xl transition-all bg-white border-2 border-slate-200 text-slate-500 shadow-sm hover:border-gold hover:text-gold">
                                                                                                 <FiPlus size={14} /> Add OIC
                                                                                             </button>
                                                                                         </div>
-                                                                                        <div className="flex flex-col gap-1.5 w-full md:w-auto md:self-end justify-center xl:items-center">
+                                                                                        <div className="flex flex-col gap-1.5 w-full md:w-auto md:self-end xl:self-start xl:pt-5 justify-center xl:items-center">
                                                                                             <span className="text-[13px] font-black text-slate-gold uppercase tracking-widest xl:hidden md:invisible">Action</span>
                                                                                             {isEditing && <button onClick={() => handleRemovePosition(idx)} className="w-full xl:w-11 h-11 flex items-center justify-center bg-gold/10 text-gold rounded-xl hover:bg-gold hover:text-white transition-all"><FiTrash2 size={14} /></button>}
                                                                                         </div>
@@ -138,7 +164,7 @@ const ExperienceTab = ({ handleAddPosition, handleRemovePosition, history, histo
                                                                                         const isOicPosOthers = oic.oic_position_name === 'Others' || (oic.oic_position_name && !PREVIOUS_POSITION_OPTIONS.some(o => o.toUpperCase() === oic.oic_position_name.toUpperCase()));
                                                                                         return (
                                                                                             <motion.div key={oic.id || `oic-${idx}-${oicIdx}`} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="ml-8 mt-2 pl-6 border-l-2 border-dashed border-gold relative">
-                                                                                                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_140px_140px_80px_44px] gap-4 xl:gap-3 items-start xl:items-center bg-white p-4 rounded-2xl border-2 border-gold/30 transition-colors shadow-sm relative mb-2">
+                                                                                                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_160px_160px_80px_44px] gap-4 xl:gap-3 items-start bg-white p-4 rounded-2xl border-2 border-gold/30 transition-colors shadow-sm relative mb-2">
                                                                                                     <div className="absolute -left-6 top-1/2 w-6 h-0.5 border-t-2 border-dashed border-gold"></div>
                                                                                                     <div className="flex flex-col gap-1.5 w-full">
                                                                                                         <span className="text-[13px] font-black text-gold uppercase tracking-widest xl:hidden">OIC Position</span>
@@ -155,23 +181,24 @@ const ExperienceTab = ({ handleAddPosition, handleRemovePosition, history, histo
                                                                                                         <span className="text-[13px] font-black text-gold uppercase tracking-widest xl:hidden">OIC Office / Division</span>
                                                                                                         <FloatingLabelInput label="OIC Office" className="min-w-0" disabled={!isEditing} type="text" value={oic.oic_office || ''} onChange={e => setPrevPositions(p => p.map((x, i) => i === idx ? { ...x, oic_positions: x.oic_positions.map((o, j) => j === oicIdx ? { ...o, oic_office: e.target.value } : o) } : x))} placeholder="OIC Office" />
                                                                                                     </div>
-                                                                                                    <div className="flex flex-col gap-1.5 w-full">
+                                                                                                    <div className="flex flex-col gap-1.5 w-full xl:pt-[22px]">
                                                                                                         <span className="text-[13px] font-black text-gold uppercase tracking-widest xl:hidden">OIC From Date</span>
                                                                                                         <div className="relative">
                                                                                                             <ModernDatePicker disabled={!isEditing} value={oic.oic_start_date ? oic.oic_start_date.split('T')[0] : ''} onChange={val => setPrevPositions(p => p.map((x, i) => i === idx ? { ...x, oic_positions: x.oic_positions.map((o, j) => j === oicIdx ? { ...o, oic_start_date: val } : o) } : x))} className="bg-white border-2 border-gold/50 focus:border-gold focus:ring-2 focus:ring-gold/30 rounded-xl px-3 h-11 md:h-10 !py-0 !border !text-[15px] font-semibold text-slate-800 outline-none transition-all w-full !shadow-none" />
                                                                                                         </div>
                                                                                                     </div>
-                                                                                                    <div className="flex flex-col gap-1.5 w-full">
+                                                                                                    <div className="flex flex-col gap-1.5 w-full xl:pt-[22px]">
                                                                                                         <span className="text-[13px] font-black text-gold uppercase tracking-widest xl:hidden">OIC To Date</span>
                                                                                                         <div className="relative">
-                                                                                                            <ModernDatePicker disabled={!isEditing} value={oic.oic_end_date ? oic.oic_end_date.split('T')[0] : ''} onChange={val => setPrevPositions(p => p.map((x, i) => i === idx ? { ...x, oic_positions: x.oic_positions.map((o, j) => j === oicIdx ? { ...o, oic_end_date: val } : o) } : x))} minDate={oic.oic_start_date ? new Date(oic.oic_start_date) : undefined} className="bg-white border-2 border-gold/50 focus:border-gold focus:ring-2 focus:ring-gold/30 rounded-xl px-3 h-11 md:h-10 !py-0 !border !text-[15px] font-semibold text-slate-800 outline-none transition-all w-full !shadow-none" />
+                                                                                                            {oic.is_current ? <PresentField isEditing={isEditing} /> : <ModernDatePicker disabled={!isEditing} value={oic.oic_end_date ? oic.oic_end_date.split('T')[0] : ''} onChange={val => setPrevPositions(p => p.map((x, i) => i === idx ? { ...x, oic_positions: x.oic_positions.map((o, j) => j === oicIdx ? { ...o, oic_end_date: val } : o) } : x))} minDate={oic.oic_start_date ? new Date(oic.oic_start_date) : undefined} className="bg-white border-2 border-gold/50 focus:border-gold focus:ring-2 focus:ring-gold/30 rounded-xl px-3 h-11 md:h-10 !py-0 !border !text-[15px] font-semibold text-slate-800 outline-none transition-all w-full !shadow-none" />}
                                                                                                             {oic.oic_start_date && oic.oic_end_date && new Date(oic.oic_end_date) <= new Date(oic.oic_start_date) && (
-                                                                                                                <p className="text-red-500 text-[13px] mt-1 font-semibold absolute -bottom-5">Must be after From Date.</p>
+                                                                                                                <p className="text-red-500 text-[13px] mt-1 font-semibold">Must be after From Date.</p>
                                                                                                             )}
+                                                                                                            {isEditing && <PresentSwitch checked={Boolean(oic.is_current)} disabled={!oic.oic_start_date} onChange={checked => setPrevPositions(p => p.map((x, i) => i === idx ? { ...x, oic_positions: x.oic_positions.map((o, j) => j === oicIdx ? { ...o, is_current: checked, oic_end_date: checked ? '' : o.oic_end_date } : o) } : x))} />}
                                                                                                         </div>
                                                                                                     </div>
                                                                                                     <div className="hidden xl:block"></div>
-                                                                                                    <div className="flex flex-col gap-1.5 w-full md:w-auto md:self-end justify-center xl:items-center">
+                                                                                                    <div className="flex flex-col gap-1.5 w-full md:w-auto md:self-end xl:self-start xl:pt-5 justify-center xl:items-center">
                                                                                                         <span className="text-[13px] font-black text-gold uppercase tracking-widest xl:hidden md:invisible">Action</span>
                                                                                                         {isEditing && <button onClick={() => setPrevPositions(p => p.map((x, i) => i === idx ? { ...x, oic_positions: x.oic_positions.filter((_, j) => j !== oicIdx) } : x))} className="w-full xl:w-11 h-11 flex items-center justify-center bg-gold/10 text-gold rounded-xl hover:bg-gold hover:text-white transition-all"><FiTrash2 size={14} /></button>}
                                                                                                     </div>
