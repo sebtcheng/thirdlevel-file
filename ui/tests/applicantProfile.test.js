@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildInitialProfile, buildProfileHeader, formatBirthDateAndAge, formatDuration,
-  headerSignature, toDateInput, toProfileDocument, toProfileSlide, validateProfile
+  headerSignature, toDateInput, toProfileDocument, toProfilePdfSlide, toProfileSlide, validateProfile
 } from '../src/components/all-vacancies/applicantProfile.js';
 
 const personalData = {
@@ -98,6 +98,23 @@ describe('applicant profile', () => {
     expect(slide.eligibility).toEqual([['CESO VI', '04/12/2024'], ['EMT', '']]);
     expect(slide.ratings[0]).toEqual(['2025', '5']);
     expect(toProfileSlide(complete(), header).experience).toEqual([['N/A']]);
+  });
+
+  it('prepares the first PDF page like the TIMON profile PowerPoint', () => {
+    const slide = toProfilePdfSlide({
+      ...complete(),
+      current_designation: 'OIC-SDS, Manila',
+      graduate: [{ course: 'Doctor of Philosophy', school: 'UP', year: '2010', honors: '' }, { course: 'Diploma in Management', school: 'UP', year: '2003', honors: '' }],
+      eligibility: [{ title: 'LET', date: '1997-01-01', rating: '85' }, { title: 'CES: Written Exam', date: '2019-12-01', rating: '' }]
+    }, header, '2026-03-14');
+    expect(slide).toMatchObject({ currentPosition: 'Chief Education Supervisor, Manila', designation: 'OIC-SDS, Manila', age: '50', experience: [] });
+    expect(slide.education).toEqual([
+      ['Doctorate', 'Doctor of Philosophy', '2010'], ["Master's Degree", '-', '-'],
+      ['Graduate Studies', 'Diploma in Management', '2003'], ['Baccalaureate', 'BSED', '1996']
+    ]);
+    expect(slide.ratings).toEqual([['2025 (OPCRF)', '2025', '4.5']]);
+    expect(slide.eligibility).toEqual([['LET', 'Rating: 85 | Date: 01/01/1997'], ['CES: Written Exam', '12/01/2019']]);
+    expect(toProfilePdfSlide(complete(), header).designation).toBe('');
   });
 
   it('asks for a new save when the ID picture changes', () => {

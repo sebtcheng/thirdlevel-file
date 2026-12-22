@@ -84,7 +84,7 @@ const fillTable = (frame, records, base, bottom) => {
 };
 
 // The stored ID picture as a PNG cropped to the photo box. PowerPoint cannot open the WebP files the server keeps.
-const loadPhoto = async (url, ratio) => {
+export const loadPhoto = async (url, ratio) => {
     const response = await fetch(url);
     if (!response.ok) throw new Error('Could not load the ID picture.');
     const image = await createImageBitmap(await response.blob());
