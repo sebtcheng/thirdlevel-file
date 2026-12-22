@@ -276,5 +276,39 @@ export const toProfileSlide = (profile, header, asOf = today()) => {
     };
 };
 
+const educationLevel = (course) => {
+    if (/\b(doctor|doctorate|ph\.?\s?d|ed\.?\s?d|j\.?d)\b/i.test(course)) return 'Doctorate';
+    return /\bmaster|\bM\.?\s?(A|S|BA|PA|AED|ED|EM)\b/i.test(course) ? "Master's Degree" : 'Graduate Studies';
+};
+
+// The same profile for the first page of the PDF, which follows the PowerPoint exported from the TIMON profile.
+export const toProfilePdfSlide = (profile, header, asOf = today()) => {
+    const slide = toProfileSlide(profile, header, asOf);
+    const listed = (rows) => rows.filter(row => row.length > 1); // Without the N/A row.
+    const education = [
+        ...filledRows(profile.graduate).map(r => [educationLevel(text(r.course)), text(r.course), text(r.year)]),
+        ...filledRows(profile.college).map(r => ['Baccalaureate', text(r.course), text(r.year)])
+    ].sort((a, b) => yearOf(b[2]) - yearOf(a[2])).slice(0, SLIDE_LIMITS.education);
+    const levels = ['Doctorate', "Master's Degree", 'Graduate Studies', 'Baccalaureate'];
+    const designation = text(profile.current_designation);
+    return {
+        name: slide.name,
+        age: slide.age,
+        currentPosition: text(profile.current_position),
+        designation: /^n\/?a$/i.test(designation) ? '' : designation,
+        experience: listed(slide.experience),
+        // Levels without a record show a dash; "Graduate Studies" appears only when used.
+        education: levels.flatMap(level => {
+            const rows = education.filter(r => r[0] === level);
+            return rows.length || level === 'Graduate Studies' ? rows : [[level, '-', '-']];
+        }),
+        ratings: listed(slide.ratings).map(([period, rating]) => [period, String(yearOf(period) || '-'), rating]),
+        eligibility: filledRows(profile.eligibility).slice(0, SLIDE_LIMITS.eligibility).map(r => [
+            text(r.title),
+            [text(r.rating) && `Rating: ${text(r.rating)}`, r.date && (text(r.rating) ? `Date: ${toUsDate(r.date)}` : toUsDate(r.date))].filter(Boolean).join(' | ') || '-'
+        ])
+    };
+};
+
 // Changes when details taken from the application form change, which makes the saved files outdated.
 export const headerSignature = (header) => JSON.stringify(header);

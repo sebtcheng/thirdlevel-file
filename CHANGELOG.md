@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-12-22 — Applicant Profile PDF starts with the slide
+
+- Page 1 of the Applicant Profile PDF (document 11) now follows the PowerPoint exported from the TIMON profile page, as Personnel asked. The full details follow from page 2, unchanged. The Word and PowerPoint files are unchanged.
+- Drawn in `applicantProfilePdfSlide.js`. Long answers shrink so tables do not overlap; the limits are the same as the PowerPoint's (`SLIDE_LIMITS`).
+- Files saved before this change keep the old PDF until the applicant saves the profile again. No schema change. Rollback: revert the code.
+
 ## 2026-12-22 — A profile that cannot load shows an error, not a blank form
 
 - Root cause: the profile page treated a server error as "no record", tried to create a new application record, and displayed the empty form.
