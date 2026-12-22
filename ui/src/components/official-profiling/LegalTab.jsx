@@ -1,4 +1,6 @@
 import { Warning as FiAlertTriangle, UploadSimple as FiUpload, DownloadSimple as FiDownload, Eye as FiEye } from '@phosphor-icons/react';
+import ApplyingSection from './ApplyingSection';
+import { APPLICATION_CLEARANCES } from './applyingDocuments';
 import { Field } from './formParts';
 
 const LegalTab = ({ handleDownloadDocument, handleFileUpload, handleViewDocument, isEditing, profile, setP, tab, uploadedFileNames, uploadingDocs }) => {
@@ -132,6 +134,7 @@ const LegalTab = ({ handleDownloadDocument, handleFileUpload, handleViewDocument
                                                                 </Field>
                                                             </div>
                                                         </div>
+                                                        <ApplyingSection title="Clearances" documentNames="Ombudsman, Sandiganbayan, CSC and NBI clearances and Certificate of No Pending Case" documents={APPLICATION_CLEARANCES} setP={setP} handleDownloadDocument={handleDownloadDocument} handleFileUpload={handleFileUpload} handleViewDocument={handleViewDocument} isEditing={isEditing} profile={profile} uploadedFileNames={uploadedFileNames} uploadingDocs={uploadingDocs} />
                                                     </div>
                                                 )}
     </>

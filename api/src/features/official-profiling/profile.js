@@ -9,6 +9,7 @@ import {
   resolveSourceTable
 } from './tloProfileService.js';
 import { ensureOicColumn, sanitizeOicPosition, cleanDesignationOrPosition, displayPositionTitle } from '../../utils/officialRules.js';
+import { dateOnly } from '../../utils/dateOnly.js';
 import { personNameSchema } from '../../utils/personName.js';
 import { isAdmin } from '../../middleware/requireAdmin.js';
 
@@ -76,20 +77,30 @@ export const initializeProfile = async (req, res) => {
 };
 
 export const getByEmail = async (req, res) => {
-  const { email } = req.query;
+  const { email, tloid } = req.query;
   if (!email) return res.status(400).json({ error: 'email query param required' });
   try {
+    // One email can hold several records (concurrent positions). `tloid` picks one of them; it never reaches
+    // a record under another email. Without it, the lowest TLOid is used, like the officials registry.
     const masterRes = await pool.query(`
       SELECT * FROM third_level_official_masterlist
       WHERE LOWER(email) = LOWER($1) AND status != 'Inactive'
-      LIMIT 1
+      ORDER BY "TLOid" ASC
     `, [email]);
 
     if (masterRes.rows.length > 0) {
-      const row = masterRes.rows[0];
+      const records = masterRes.rows.length > 1
+        ? masterRes.rows.map(r => ({
+          TLOid: r.TLOid, first_name: r.first_name, middle_name: r.middle_name, last_name: r.last_name,
+          ...sanitizeOicPosition(r.position_title, r.is_oic), designation: r.designation,
+          office: r.office, division: r.division, region: r.region, status: r.status, updated_at: r.updated_at
+        }))
+        : [];
+      const row = masterRes.rows.find(r => r.TLOid === tloid) || masterRes.rows[0];
       const normalized = sanitizeOicPosition(row.position_title, row.is_oic);
       row.position_title = normalized.position_title;
       row.is_oic = normalized.is_oic;
+      row.appointment_date = dateOnly(row.appointment_date);
       if (Array.isArray(row.eligibilities)) {
         row.eligibilities = row.eligibilities.map(e => {
           if (typeof e === 'string') return { eligibility: e.toUpperCase(), date: null, rating: null, place_of_assignment: null };
@@ -107,7 +118,7 @@ export const getByEmail = async (req, res) => {
         console.warn('[getByEmail] Child records fetch skipped for masterlist:', childErr.message);
       }
 
-      return res.json({ success: true, data: { ...row, ...childRecords }, source: 'masterlist' });
+      return res.json({ success: true, data: { ...row, ...childRecords }, records, source: 'masterlist' });
     }
 
     const stagingRes = await pool.query(`
@@ -121,6 +132,7 @@ export const getByEmail = async (req, res) => {
       const normalized = sanitizeOicPosition(row.position_title, row.is_oic);
       row.position_title = normalized.position_title;
       row.is_oic = normalized.is_oic;
+      row.appointment_date = dateOnly(row.appointment_date);
       if (Array.isArray(row.eligibilities)) {
         row.eligibilities = row.eligibilities.map(e => {
           if (typeof e === 'string') return { eligibility: e.toUpperCase(), date: null, rating: null, place_of_assignment: null };
@@ -168,6 +180,9 @@ export const uploadDocument = async (req, res) => {
     const docMap = {
       'photo': 'photo_binary_id',
       'pds': 'pds_binary_id',
+      'wes': 'wes_binary_id',
+      'cv': 'cv_binary_id',
+      'deped_clearance': 'deped_clearance_binary_id',
       'profile_word': 'profile_word_binary_id',
       'profile_ppt': 'profile_ppt_binary_id',
       'service_records': 'service_records_binary_id',
@@ -275,6 +290,7 @@ export const getProfile = async (req, res) => {
     const normalized = sanitizeOicPosition(row.position_title, row.is_oic);
     row.position_title = normalized.position_title;
     row.is_oic = normalized.is_oic;
+    row.appointment_date = dateOnly(row.appointment_date);
 
     // Phase 3: Fetch normalized child table records (additive — existing fields untouched)
     // Frontend fallback chain: relational → JSONB → legacy text
@@ -442,9 +458,10 @@ export const updateProfile = async (req, res) => {
       'cespes_1_rating', 'cespes_2_rating', 'cespes_rating_1_period', 'cespes_rating_2_period',
       'performance_rating_ipcrf', 'performance_rating_cespes',
       'is_oic', 'unique_number', 'employment_status',
-      'photo_binary_id', 'pds_binary_id', 'profile_word_binary_id', 'profile_ppt_binary_id', 'service_records_binary_id',
+      'photo_binary_id', 'pds_binary_id', 'wes_binary_id', 'cv_binary_id', 'deped_clearance_binary_id', 'profile_word_binary_id', 'profile_ppt_binary_id', 'service_records_binary_id',
       'sandiganbayan_clearance_binary_id', 'nbi_clearance_binary_id', 'csc_clearance_binary_id', 'ombudsman_clearance_binary_id', 'executive_summary_binary_id',
-      'pending_admin_case', 'guilty_admin_details', 'criminally_charged_details', 'convicted_crime_details', 'dpa_consented_at', 'profiling_status', 'target_TLOid', 'application_status', 'position_applied_for'
+      'pending_admin_case', 'guilty_admin_details', 'criminally_charged_details', 'convicted_crime_details', 'dpa_consented_at', 'profiling_status', 'target_TLOid', 'application_status', 'position_applied_for',
+      'is_applying_for_position'
     ];
 
     const JSONB_FIELDS = new Set(['notable_achievements']);
@@ -463,7 +480,7 @@ export const updateProfile = async (req, res) => {
 
     const DO_NOT_UPPERCASE = new Set([
       'email', 'alt_email_1', 'alt_email_2', 'contact_details', 'alt_contact_details_1', 'alt_contact_details_2',
-      'password', 'password_hash', 'photo_binary_id', 'pds_binary_id', 'profile_word_binary_id', 'profile_ppt_binary_id', 'service_records_binary_id',
+      'password', 'password_hash', 'photo_binary_id', 'pds_binary_id', 'wes_binary_id', 'cv_binary_id', 'deped_clearance_binary_id', 'profile_word_binary_id', 'profile_ppt_binary_id', 'service_records_binary_id',
       'sandiganbayan_clearance_binary_id', 'nbi_clearance_binary_id', 'csc_clearance_binary_id', 'ombudsman_clearance_binary_id', 'executive_summary_binary_id',
       'target_tloid', 'application_status', 'profiling_status', 'designation', 'suffix'
     ]);
