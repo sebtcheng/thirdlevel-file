@@ -75,7 +75,7 @@ const ContentArea = ({ StatusBadge, currentPage, directoryGroups, getOfficialReg
                                                                 <div className="min-w-0">
                                                                     <div className="flex flex-wrap items-center gap-1.5">
                                                                         <div
-                                                                            onClick={() => item.email && navigate(`/official-profiling?email=${encodeURIComponent(item.email)}`)}
+                                                                            onClick={() => item.email && navigate(`/official-profiling?email=${encodeURIComponent(item.email)}&tloid=${encodeURIComponent(item.TLOid)}`)}
                                                                             className={`person-title font-bold text-brand-800 text-[15px] leading-snug transition-colors whitespace-normal break-words ${item.email ? 'cursor-pointer hover:text-blue-600 hover:underline' : ''}`}
                                                                             title={item.email ? "View Official Profile" : ""}
                                                                         >
@@ -272,7 +272,7 @@ const ContentArea = ({ StatusBadge, currentPage, directoryGroups, getOfficialReg
                                                             </div>
                                                             <div className="min-w-0">
                                                                 <div className="flex items-center gap-1.5">
-                                                                    <div onClick={() => item.email && navigate(`/official-profiling?email=${encodeURIComponent(item.email)}`)} className="font-semibold text-brand-800 text-[17px] leading-none transition-colors truncate">
+                                                                    <div onClick={() => item.email && navigate(`/official-profiling?email=${encodeURIComponent(item.email)}&tloid=${encodeURIComponent(item.TLOid)}`)} className="font-semibold text-brand-800 text-[17px] leading-none transition-colors truncate">
                                                                         {item.first_name ? `${item.first_name} ${item.last_name || ''}` : <span className="text-rose-500 italic tracking-wide text-[15px]">VACANT POSITION</span>}
                                                                     </div>
                                                                     {item.is_testaccount && (
@@ -371,7 +371,7 @@ const ContentArea = ({ StatusBadge, currentPage, directoryGroups, getOfficialReg
                                             <motion.div
                                                 key={item.TLOid}
                                                 whileHover={{ y: -4 }}
-                                                onClick={() => item.email && navigate(`/official-profiling?email=${encodeURIComponent(item.email)}`)}
+                                                onClick={() => item.email && navigate(`/official-profiling?email=${encodeURIComponent(item.email)}&tloid=${encodeURIComponent(item.TLOid)}`)}
                                                 className={`card-surface card-interactive p-5 group flex flex-col justify-between h-full relative overflow-hidden ${item.email ? 'cursor-pointer' : 'cursor-default'}`}
                                             >
                                                 <div className="absolute top-0 right-0 w-24 h-24 bg-blue-50/30 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2"></div>
@@ -514,7 +514,7 @@ const ContentArea = ({ StatusBadge, currentPage, directoryGroups, getOfficialReg
 
                                             <div className="flex flex-wrap justify-center gap-6">
                                                 {members.map(item => (
-                                                    <div key={item.TLOid} className="card-surface p-6 w-[280px] flex flex-col items-center text-center relative shadow-xl shadow-slate-200/50 hover:border-brand-700 transition-colors cursor-pointer" onClick={() => item.email && navigate(`/official-profiling?email=${encodeURIComponent(item.email)}`)}>
+                                                    <div key={item.TLOid} className="card-surface p-6 w-[280px] flex flex-col items-center text-center relative shadow-xl shadow-slate-200/50 hover:border-brand-700 transition-colors cursor-pointer" onClick={() => item.email && navigate(`/official-profiling?email=${encodeURIComponent(item.email)}&tloid=${encodeURIComponent(item.TLOid)}`)}>
                                                         <div className="absolute -top-4 bg-brand-700 text-white text-[15px] font-semibold uppercase tracking-wide px-4 py-1.5 rounded-full shadow-md w-[90%] truncate border-2 border-sky-600">
                                                             {item.position_title || 'Position Unknown'}
                                                         </div>

@@ -2,7 +2,8 @@
 import JSZip from 'jszip';
 import { jsPDF } from 'jspdf';
 import templateUrl from '../../assets/nsc-applicant-profile-template.docx?url';
-import { toProfileDocument, toProfileSlide } from './applicantProfile.js';
+import { toProfileDocument, toProfilePdfSlide, toProfileSlide } from './applicantProfile.js';
+import { drawSlidePage, loadSlideImages, SLIDE_PAGE } from './applicantProfilePdfSlide.js';
 import { createSlide, SLIDE_MIME } from './applicantProfileSlide.js';
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -74,9 +75,14 @@ const pdfText = (value) => String(value ?? '')
     .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-')
     .replace(/[^\u0020-\u00ff]/g, c => c.normalize('NFKD').replace(/[^\u0020-\u00ff]/g, '') || ' ');
 
-const createPdf = (content) => {
-    // Same 8.5 x 13 inch page as the Word template.
-    const pdf = new jsPDF({ unit: 'pt', format: [612, 936] });
+// Page 1 is the slide. The full details follow on the same 8.5 x 13 inch pages as the Word template.
+const createPdf = (content, slide, images) => {
+    const pdf = new jsPDF({ unit: 'pt', format: SLIDE_PAGE, orientation: 'landscape' });
+    drawSlidePage(pdf, slide, images, pdfText);
+    pdf.addPage([612, 936], 'portrait');
+    pdf.setTextColor(0);
+    pdf.setDrawColor(0);
+    pdf.setLineWidth(0.57);
     const left = 48;
     const width = 516;
     const bottom = 896;
@@ -149,8 +155,9 @@ export const createProfileFiles = async (profile, header, photoUrl = '') => {
     const baseName = `Applicant Profile - ${header.name}`.replace(/[\\/:*?"<>|]/g, '').slice(0, 120);
     const word = await createWord(content);
     const slide = await createSlide(toProfileSlide(profile, header), photoUrl);
+    const pdf = createPdf(content, toProfilePdfSlide(profile, header), await loadSlideImages(photoUrl));
     return [
-        new File([createPdf(content)], `${baseName}.pdf`, { type: 'application/pdf' }),
+        new File([pdf], `${baseName}.pdf`, { type: 'application/pdf' }),
         new File([word], `${baseName}.docx`, { type: WORD_MIME }),
         new File([slide], `${baseName}.pptx`, { type: SLIDE_MIME })
     ];

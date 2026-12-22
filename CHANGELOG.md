@@ -1,5 +1,37 @@
 # CHANGELOG
 
+## 2026-12-22 — Applicant Profile PDF starts with the slide
+
+- Page 1 of the Applicant Profile PDF (document 11) now follows the PowerPoint exported from the TIMON profile page, as Personnel asked. The full details follow from page 2, unchanged. The Word and PowerPoint files are unchanged.
+- Drawn in `applicantProfilePdfSlide.js`. Long answers shrink so tables do not overlap; the limits are the same as the PowerPoint's (`SLIDE_LIMITS`).
+- Files saved before this change keep the old PDF until the applicant saves the profile again. No schema change. Rollback: revert the code.
+
+## 2026-12-22 — A profile that cannot load shows an error, not a blank form
+
+- Root cause: the profile page treated a server error as "no record", tried to create a new application record, and displayed the empty form.
+- It now shows "We could not load this profile" with a Try again button, and creates nothing. A new record is started only when the lookup succeeds, finds nothing, and the email is the signed-in person's own. Another email with no record shows "No record found". No schema change. Rollback: revert the code.
+
+## 2026-12-22 — Choose which record to open
+
+- Root cause: `GET /official-profiling/by-email` used `LIMIT 1` with no order. When one email has several active records, saving one could make the next load return another, so saved data and uploads seemed to disappear.
+- When an email has several records, the profile page asks which one to open and keeps the choice in the address (`?tloid=`). "Switch record" in the header goes back to the list. This restores, in simpler form, the record selection lost in merge `359e6fb`.
+- `by-email` accepts `tloid`, limited to records under the same email, and returns the choices in `records`. Without `tloid` it uses the lowest `TLOid`, the same choice as the officials registry.
+- The officials registry opens the exact record that was clicked. No schema change. Rollback: revert the code.
+
+## 2026-12-22 — Dates no longer move back one day
+
+- Root cause: on a server running in Philippine time, DATE columns were sent to the browser as the previous day in UTC. Saving a profile then stored that earlier day, again on every save.
+- The API now returns DATE columns as plain `YYYY-MM-DD` (`config/db.js`). The applicants' `appointment_date` is a timestamp column, so the profile endpoints convert it with `utils/dateOnly.js`.
+- Dates that had already moved are not corrected. No schema change. Rollback: revert the code.
+
+## 2026-12-22 — "Applying for a Position" and "Present" restored
+
+- Root cause: merge `359e6fb` (2026-11-09) kept the redesigned profile page and dropped both features.
+- The Documents and Legal tabs share one "Applying for a Position" switch (`is_applying_for_position`). On: WES and CV (Documents) and the Ombudsman, Sandiganbayan, CSC and NBI clearances plus the DepEd Regional Office Certificate of No Pending Case (Legal) are shown and count toward completion. Off: they are hidden and not required; uploaded files are kept.
+- The lists are in `applyingDocuments.js`; the registry completion query in `officials-registry/controller.js` follows the same rule. Change both together.
+- Previous positions and OIC entries have a "Present" switch. A From date with no To date means present. Exports and the summary count those up to today instead of showing 0.
+- **Deployment:** run `20261222_036_restore_applying_for_position_columns.sql` before deploying; without its columns the officials registry query fails. Rollback: revert the code, keep the columns.
+
 ## 2026-12-17 — Applicant Profile as PowerPoint
 
 - Saving the Applicant Profile (document 11) now also creates a PowerPoint from the NSC slide template, stored at `ui/src/assets/nsc-applicant-profile-template.pptx`. `applicantProfileSlide.js` finds its shapes by name ("Table 7", "Picture 2" and so on): if the template changes, update both.
