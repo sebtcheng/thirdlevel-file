@@ -1,5 +1,87 @@
 # CHANGELOG
 
+## 2026-12-22 — Applicant Profile PDF starts with the slide
+
+- Page 1 of the Applicant Profile PDF (document 11) now follows the PowerPoint exported from the TIMON profile page, as Personnel asked. The full details follow from page 2, unchanged. The Word and PowerPoint files are unchanged.
+- Drawn in `applicantProfilePdfSlide.js`. Long answers shrink so tables do not overlap; the limits are the same as the PowerPoint's (`SLIDE_LIMITS`).
+- Files saved before this change keep the old PDF until the applicant saves the profile again. No schema change. Rollback: revert the code.
+
+## 2026-12-22 — A profile that cannot load shows an error, not a blank form
+
+- Root cause: the profile page treated a server error as "no record", tried to create a new application record, and displayed the empty form.
+- It now shows "We could not load this profile" with a Try again button, and creates nothing. A new record is started only when the lookup succeeds, finds nothing, and the email is the signed-in person's own. Another email with no record shows "No record found". No schema change. Rollback: revert the code.
+
+## 2026-12-22 — Choose which record to open
+
+- Root cause: `GET /official-profiling/by-email` used `LIMIT 1` with no order. When one email has several active records, saving one could make the next load return another, so saved data and uploads seemed to disappear.
+- When an email has several records, the profile page asks which one to open and keeps the choice in the address (`?tloid=`). "Switch record" in the header goes back to the list. This restores, in simpler form, the record selection lost in merge `359e6fb`.
+- `by-email` accepts `tloid`, limited to records under the same email, and returns the choices in `records`. Without `tloid` it uses the lowest `TLOid`, the same choice as the officials registry.
+- The officials registry opens the exact record that was clicked. No schema change. Rollback: revert the code.
+
+## 2026-12-22 — Dates no longer move back one day
+
+- Root cause: on a server running in Philippine time, DATE columns were sent to the browser as the previous day in UTC. Saving a profile then stored that earlier day, again on every save.
+- The API now returns DATE columns as plain `YYYY-MM-DD` (`config/db.js`). The applicants' `appointment_date` is a timestamp column, so the profile endpoints convert it with `utils/dateOnly.js`.
+- Dates that had already moved are not corrected. No schema change. Rollback: revert the code.
+
+## 2026-12-22 — "Applying for a Position" and "Present" restored
+
+- Root cause: merge `359e6fb` (2026-11-09) kept the redesigned profile page and dropped both features.
+- The Documents and Legal tabs share one "Applying for a Position" switch (`is_applying_for_position`). On: WES and CV (Documents) and the Ombudsman, Sandiganbayan, CSC and NBI clearances plus the DepEd Regional Office Certificate of No Pending Case (Legal) are shown and count toward completion. Off: they are hidden and not required; uploaded files are kept.
+- The lists are in `applyingDocuments.js`; the registry completion query in `officials-registry/controller.js` follows the same rule. Change both together.
+- Previous positions and OIC entries have a "Present" switch. A From date with no To date means present. Exports and the summary count those up to today instead of showing 0.
+- **Deployment:** run `20261222_036_restore_applying_for_position_columns.sql` before deploying; without its columns the officials registry query fails. Rollback: revert the code, keep the columns.
+
+## 2026-12-17 — Applicant Profile as PowerPoint
+
+- Saving the Applicant Profile (document 11) now also creates a PowerPoint from the NSC slide template, stored at `ui/src/assets/nsc-applicant-profile-template.pptx`. `applicantProfileSlide.js` finds its shapes by name ("Table 7", "Picture 2" and so on): if the template changes, update both.
+- The slide uses the uploaded ID picture. Uploading a different picture marks the files as outdated until the profile is saved again.
+- Applicants can reorder managerial positions by dragging or with the arrow buttons; every file follows that order.
+- The slide holds the first 5 managerial positions, 5 education rows, 4 ratings and 4 eligibilities; Word and PDF list everything.
+- The editor reminds applicants to list recent managerial positions, and external applicants to enter their most recent rating.
+- `POST /api/pooling/documents` accepts `.pptx`. No schema change. Rollback: revert this commit.
+
+## 2026-12-17 — CESO ranks, larger uploads and required birth date
+
+- The CES stage question lists CESO Rank VI, V, IV and III instead of one "Appointed to a CESO Rank" choice. Applications saved with the old answer still show it.
+- Outstanding Accomplishments and Abstract of Innovations accept files up to 100 MB; other documents stay at 10 MB. The limits are in `constants.js` (`maxFileMb`) and `documentUpload.js`; change both together.
+- Date of birth is required in the application form, and `POST /api/pooling/applications` rejects a missing, invalid or future one (400).
+- **Deployment:** the web server's upload limit (nginx `client_max_body_size`) must be above 100 MB for the API path, or large files are refused before reaching the app.
+- No schema change. Rollback: revert this commit.
+
+## 2026-12-17 — Applicant Profile is filled in, not uploaded
+
+- Document 11 (Accomplished Applicant Profile) is now an in-app editor, pre-filled from the application form and the applicant's TIMON profile. Saving creates the PDF and Word files and attaches them as `applicant_profile_doc`, so admin review is unchanged.
+- The Word file is produced from the official NSC template, stored at `ui/src/assets/nsc-applicant-profile-template.docx`. `applicantProfileFiles.js` finds its tables and rows by position: if the template changes, update both.
+- Answers are saved in `questionnaire_responses.applicant_profile`. Changing the position, name, mobile number or birth date afterwards marks the files as outdated until the profile is saved again.
+- No schema change. Earlier uploads still open. Rollback: revert this commit.
+## 2026-12-17 — Profile and registration access control
+
+- Root cause: the profile routes checked only that a user was signed in, and `POST /api/auth/register-user` trusted the role sent by the browser (the authorization code was compared only in `Register.jsx`). Any applicant could open or edit any profile, and anyone could register as an administrator.
+- Non-administrators can now use `by-email`, `/:TLOid/profile` (GET/PUT), `/:TLOid/upload/:docType`, `/:TLOid/career-path` and `/initialize` only for records carrying their own email; others get 403. Administrators (including Regional and Division) keep their current access. `/initialize` now requires sign-in.
+- A non-administrator's `application_status` and `email` are ignored on profile save.
+- Registering as anything other than an applicant requires a valid `authCode`; the role comes from `authorization_codes`, not the request. A registration page still open from before this release must be refreshed.
+- Administrators only: `officials-kpi-summary`, `active-officials`, `position-incumbents`, `last-vacate-update`, and create/update/delete of notable achievements.
+- `PUT /api/auth/user/settings` from an applicant account no longer changes an administrator account with the same email.
+- `/uploads` is no longer served publicly; documents still open through `/api/binary/:id`.
+- New registrations skip IDs already used by application records, so two people can no longer share one `app_TLOid`.
+- **Deployment:** set a new `CO_AUTH_CODE` in the API environment and restart. Every other Central Office code is then deactivated automatically; until it is set, the old codes keep working.
+- New routes: use `middleware/requireAdmin.js` for administrator-only routes and `official-profiling/profileAccess.js` for `/:TLOid` routes.
+- No schema change. Rollback: revert this commit.
+
+## 2026-12-17 — Case documents for statutory disclosures
+
+- Answering "Yes" to any statutory disclosure in the application questionnaire now shows a required upload (up to 10 PDFs), stored in `document_attachments` as `doc_type: case_documents`. Files are not submitted if every answer is changed back to "No".
+- `POST /api/pooling/applications` rejects a "Yes" in `statutory_declarations` without a case document (400).
+- Fixed: the admin inspection modal read the answers from the top level of `questionnaire_responses`, but the form saves them under `statutory_declarations`, so every "Yes" was shown as "No" / "CLEAR". It now reads both places.
+- No schema change. Rollback: revert this commit.
+
+## 2026-12-01 — Vacancy application documents copied to Azure Blob Storage
+
+- Root cause: `POST /api/pooling/documents` and the legacy restore route stored files only in `unified_binaries` (`storeApplicationDocument` → `upsertBinary`), unlike profiling uploads, which also copy to Azure. A read-only production audit found every other stored file already in the `tlo-main` container; 0 vacancy applications exist yet, so nothing needs backfilling.
+- `storeApplicationDocument` now uploads the original file to Azure as `<owner>/<docType>/…`; the applicant form sends its document key (`cv`, `pds`, `letter_of_intent`, …) as `doc_type`, matching the existing container layout (`application-document` when no type is sent) and saves `azure_blob_url`, skipping the upload when a deduplicated binary is already in Azure. The database copy is still written first and remains the primary read source; an Azure failure is logged and the upload still succeeds.
+- Rollback: revert `documentRepository.js` and the two call sites in `documentUpload.js`; no schema change.
+
 ## 2026-11-12 — CI verification survives a database-less runner
 
 - Root cause of the failing "Fast Verification" job (red on every run since 2026-11-09): the workflow has no PostgreSQL, and `pooling.test.js` is an integration suite that issues real queries, so every request returned 500 (`connect ECONNREFUSED 127.0.0.1:5432`).

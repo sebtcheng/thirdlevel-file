@@ -326,8 +326,9 @@
 .mdb-kpi-card .mdb-kpi-title {
   order: 1;
   color: var(--color-heading);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16.5px;
+  line-height: 1.35;
+  font-weight: 700;
   font-family: var(--font-ui);
 }
 .mdb-kpi-card .mdb-kpi-number {

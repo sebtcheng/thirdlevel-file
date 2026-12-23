@@ -6,9 +6,11 @@
 @import '@fontsource/plus-jakarta-sans/600.css';
 @import '@fontsource/plus-jakarta-sans/700.css';
 @import '@fontsource/plus-jakarta-sans/800.css';
-@import '@fontsource/public-sans/400.css';
-@import '@fontsource/public-sans/400-italic.css';
-@import '@fontsource/public-sans/600.css';
+@import '@fontsource/dm-sans/400.css';
+@import '@fontsource/dm-sans/400-italic.css';
+@import '@fontsource/dm-sans/500.css';
+@import '@fontsource/dm-sans/600.css';
+@import '@fontsource/dm-sans/700.css';
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/500.css';
 @import '@fontsource/ibm-plex-mono/700.css';
@@ -18,10 +20,10 @@
   --card-bg: var(--color-card);
   --card-border: 1px solid var(--color-muted);
   --card-radius: 12px;
-  --card-shadow: var(--shadow-sm);
-  --font-title: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --card-shadow: var(--shadow-card);
+  --font-title: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-heading: var(--font-ui);
   --font-data: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -69,8 +71,13 @@
     transition: background-color var(--motion-fast) var(--motion-ease);
   }
 
-  /* Data entry: IBM Plex Mono at 14px (16px on mobile so iOS does not zoom). */
-  input, select, textarea, option, code, kbd {
+  /* Form fields and dropdowns: Figtree at 14px (16px on mobile so iOS does not zoom). */
+  input, select, textarea, option, optgroup {
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 400;
+  }
+  code, kbd {
     font-family: var(--font-data);
     font-size: 14px;
     font-weight: 400;
@@ -78,7 +85,7 @@
   @media (max-width: 767px) {
     input, select, textarea { font-size: 16px; }
   }
-  input::placeholder, textarea::placeholder { font-style: italic; font-weight: 400; }
+  input::placeholder, textarea::placeholder { font-family: var(--font-body); font-style: italic; font-weight: 400; }
 }
 
 @layer components {
@@ -95,7 +102,7 @@
   }
   .card-interactive:hover {
     transform: translateY(-2px);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-card-hover);
     border-color: var(--color-brand-300);
   }
   .card-interactive:active {
@@ -105,14 +112,22 @@
   .shadow-level-2 { box-shadow: var(--shadow-md); }
   .shadow-level-3 { box-shadow: var(--shadow-lg); }
   .page-bg { background-color: var(--color-page); }
-
-  /* Source Serif 4: page titles 700, subtitles 400 italic, modal headers, person and school titles. */
-  .page-title, .modal-title, .person-title, .school-title {
-    font-family: var(--font-title);
-    font-weight: 700;
+  .aurora-canvas {
+    background-color: var(--color-page);
+    background-image:
+      radial-gradient(60% 55% at 10% 8%, rgba(30, 95, 168, 0.36) 0%, rgba(30, 95, 168, 0) 70%),
+      radial-gradient(55% 50% at 88% 14%, rgba(224, 168, 0, 0.32) 0%, rgba(224, 168, 0, 0) 70%),
+      radial-gradient(60% 55% at 50% 94%, rgba(180, 35, 24, 0.12) 0%, rgba(180, 35, 24, 0) 70%);
+    background-attachment: fixed;
   }
+  [data-theme="dark"] .aurora-canvas {
+    background-color: var(--color-page);
+    background-image: none;
+  }
+
+  /* DM Sans 400 italic: subtitles, captions, search hint. */
   .page-subtitle {
-    font-family: var(--font-title);
+    font-family: var(--font-body);
     font-weight: 400;
     font-style: italic;
   }
@@ -134,8 +149,12 @@
     overflow: hidden;
   }
 
-  /* IBM Plex Mono for reference IDs and numeric columns. */
-  .num, .font-data, .ref-id {
+  /* Figtree tabular-nums for numeric table cells; IBM Plex Mono for reference IDs and code. */
+  .num {
+    font-family: var(--font-body);
+    font-variant-numeric: tabular-nums;
+  }
+  .font-data, .ref-id {
     font-family: var(--font-data);
     font-weight: 400;
     font-variant-numeric: tabular-nums;

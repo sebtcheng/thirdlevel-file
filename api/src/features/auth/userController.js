@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import pool from '../../config/db.js';
+import { ADMIN_ROLES, isAdmin } from '../../middleware/requireAdmin.js';
 
 export const updateSettings = async (req, res) => {
   const { email } = req.user;
@@ -54,11 +55,19 @@ export const updateSettings = async (req, res) => {
     }
 
     values.push(email.toLowerCase().trim());
+
+    // One email can hold an applicant and an administrator account. Signed in as the applicant,
+    // only that account changes, so it can never reset the administrator's password.
+    let accountScope = '';
+    if (!isAdmin(req.user)) {
+      values.push(ADMIN_ROLES);
+      accountScope = ` AND role <> ALL($${queryIndex + 1})`;
+    }
     
     const updateQuery = `
       UPDATE tlo_users 
       SET ${updates.join(', ')} 
-      WHERE LOWER(email) = $${queryIndex}
+      WHERE LOWER(email) = $${queryIndex}${accountScope}
       RETURNING uid, first_name, last_name, email, role;
     `;
 

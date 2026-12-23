@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from '../../utils/staticElements.jsx';
 import { User as FiUser, Medal as FiAward, Briefcase as FiBriefcase, FileText as FiFileText, Shield as FiShield, FloppyDisk as FiSave, CheckCircle as FiCheckCircle, UploadSimple as FiUpload, SpinnerGap as FiLoader, TrendUp as FiTrendingUp, Clock as FiClock, Star as FiStar, ArrowRight as FiArrowRight, Calendar as FiCalendar, DownloadSimple as FiDownload, X as FiX, Monitor as FiMonitor, File as FiFile, Printer as FiPrinter, Eye as FiEye, Heart as FiHeart, BookOpen as FiBookOpen, ArrowCounterClockwise as FiRotateCcw, Camera as FiCamera, ChartBar as FiBarChart2, CaretDown as FiChevronDown, House as FiHome, MapPin as FiMapPin, Stack as FiLayers, XCircle as FiXCircle } from '@phosphor-icons/react';
 import depedLogo from '../../assets/DepED-Logo.png';
 import { apiUrl } from '../../utils/api';
+import { APPLICATION_CLEARANCES, APPLICATION_DOCUMENTS } from './applyingDocuments';
 import { calculateDuration, sanitizeSuffix } from './helpers';
 import { Field, SummaryRow } from './formParts';
 
@@ -209,7 +210,7 @@ const SummaryTab = ({ applicationStatus, certified, certifying, completeness, da
                                                                                                                                     displayList.forEach((h, i) => {
                                                                                                                                         const title = h.position_title || h.position_name || '—';
                                                                                                                                         const officeName = h.office || '—';
-                                                                                                                                        const dur = h.start_date && h.end_date ? calculateDuration(h.start_date, h.end_date) : { years: 0, months: 0 };
+                                                                                                                                        const dur = h.start_date ? calculateDuration(h.start_date, h.end_date) : { years: 0, months: 0 };
                                                                                                                                         rows.push(
                                                                                                                                             <tr key={`parent-${i}`} className="text-slate-800 bg-slate-50/30 font-semibold">
                                                                                                                                                 <td className="border-2 border-slate-400 px-3 py-1.5 font-bold w-1/3">{title}</td>
@@ -222,7 +223,7 @@ const SummaryTab = ({ applicationStatus, certified, certifying, completeness, da
                                                                                                                                                 if (oic.oic_position_name || oic.oic_office) {
                                                                                                                                                     const oicTitle = oic.oic_position_name || 'OIC Position';
                                                                                                                                                     const oicOffice = oic.oic_office || '—';
-                                                                                                                                                    const oicDur = oic.oic_start_date && oic.oic_end_date ? calculateDuration(oic.oic_start_date, oic.oic_end_date) : { years: 0, months: 0 };
+                                                                                                                                                    const oicDur = oic.oic_start_date ? calculateDuration(oic.oic_start_date, oic.oic_end_date) : { years: 0, months: 0 };
                                                                                                                                                     rows.push(
                                                                                                                                                         <tr key={`child-${i}-${oicIdx}`} className="text-slate-700 text-[11px] bg-amber-50/50">
                                                                                                                                                             <td className="border-2 border-slate-400 px-3 py-1.5 pl-6 font-medium">
@@ -701,6 +702,7 @@ const SummaryTab = ({ applicationStatus, certified, certifying, completeness, da
                                                                         { key: 'photo', dbKey: 'photo_binary_id', label: '2x2 Photo', accept: 'image/*' },
                                                                         { key: 'pds', dbKey: 'pds_binary_id', label: 'PDS', accept: '.pdf,.doc,.docx' },
                                                                         { key: 'service_records', dbKey: 'service_records_binary_id', label: 'Performance Rating', accept: '.pdf' },
+                                                                        ...(profile.is_applying_for_position ? [...APPLICATION_DOCUMENTS, ...APPLICATION_CLEARANCES].map(({ id, label, accept }) => ({ key: id, dbKey: `${id}_binary_id`, label, accept })) : []),
                                                                     ].map(d => (
                                                                         <div key={d.key} className={`flex flex-col items-center gap-3 p-6 rounded-2xl border-2 ${profile[d.dbKey] ? 'bg-emerald-50/30 border-emerald-200' : 'bg-transparent border-slate-200'}`}>
                                                                             {d.key === 'photo' ? <FiCamera size={28} className={profile[d.dbKey] ? 'text-emerald-500' : 'text-slate-300'} /> : <FiFileText size={28} className={profile[d.dbKey] ? 'text-emerald-500' : 'text-slate-300'} />}

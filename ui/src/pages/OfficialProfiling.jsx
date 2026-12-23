@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from '../utils/staticElements.jsx';
 import { CheckCircle as FiCheckCircle, SpinnerGap as FiLoader, ArrowsClockwise as FiRefreshCw } from '@phosphor-icons/react';
 import { useAuth } from '../context/AuthContext';
 import PageTransition from '../components/PageTransition';
+import DocumentPreviewModal from '../components/DocumentPreviewModal.jsx';
 import html2pdf from 'html2pdf.js';
 import PptxGenJS from 'pptxgenjs';
 import depedLogo from '../assets/DepED-Logo.png';
@@ -11,15 +12,17 @@ import { apiUrl } from '../utils/api';
 import { compressImageClientSide } from '../utils/imageCompressor';
 import Swal from 'sweetalert2';
 import { toUpper } from '../utils/textUtils';
-import { MobileDrawer, HeaderBanner, Sidebar, MobileToggleBar, PersonalTab, EligibilityTab, ExperienceTab, EducationTab, PerformanceTab, AchievementsTab, TrainingsTab, DocumentsTab, LegalTab, SummaryTab, BottomActionBar, LocationUnlockModal, TABS, calculateDuration, formatDateStr, isSuffixPlaceholder, sanitizeSuffix, buildFullName } from '../components/official-profiling';
+import { MobileDrawer, HeaderBanner, Sidebar, MobileToggleBar, PersonalTab, EligibilityTab, ExperienceTab, EducationTab, PerformanceTab, AchievementsTab, TrainingsTab, DocumentsTab, LegalTab, LoadProblem, RecordChooser, SummaryTab, BottomActionBar, LocationUnlockModal, TABS, calculateDuration, formatDateStr, isSuffixPlaceholder, sanitizeSuffix, buildFullName, APPLICATION_CLEARANCES, APPLICATION_DOCUMENTS, hasApplicationFiles, markPresentPositions } from '../components/official-profiling';
 const OfficialProfiling = () => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const urlEmail = searchParams.get('email');
     const urlVacancy = searchParams.get('vacancy');
+    const urlTloid = searchParams.get('tloid');
     const { user, token, logout } = useAuth();
 
-    const [status, setStatus] = useState('loading'); // loading | found | not-found | error
+    const [status, setStatus] = useState('loading'); // loading | choose | found | not-found | error
+    const [records, setRecords] = useState([]); // every record under this email, when there is more than one
     const [TLOid, setTlid] = useState(null);
     const [applicationId, setApplicationId] = useState(null);
     const [applicationStatus, setApplicationStatus] = useState(null); // draft|pending_review|denied|approved|null(masterlist)
@@ -28,6 +31,7 @@ const OfficialProfiling = () => {
     const [tab, setTab] = useState('personal');
     const [saving, setSaving] = useState(false);
     const [uploadingDocs, setUploadingDocs] = useState({});
+    const [previewDoc, setPreviewDoc] = useState(null);
     const [saveSuccess, setSaveSuccess] = useState(false);
     const [saved, setSaved] = useState(false);
     const isTlo = user?.role?.toLowerCase() === 'tlo applicant';
@@ -55,6 +59,7 @@ const OfficialProfiling = () => {
         cespes_1_rating: '', cespes_2_rating: '',
         cespes_rating_1_period: '', cespes_rating_2_period: '',
         managerial_experience_total: '',
+        is_applying_for_position: false,
         pending_admin_case: '',
         guilty_admin_details: '', criminally_charged_details: '', convicted_crime_details: '',
         updated_at: null,
@@ -160,10 +165,10 @@ const OfficialProfiling = () => {
             return !!((Array.isArray(profile.notable_achievements) && profile.notable_achievements.length > 0) || (profile.individual_accomplishments && profile.individual_accomplishments.length > 0));
         }
         if (tabId === 'documents') {
-            return !!(profile.pds_binary_id && profile.service_records_binary_id);
+            return !!(profile.pds_binary_id && profile.service_records_binary_id) && hasApplicationFiles(profile, APPLICATION_DOCUMENTS);
         }
         if (tabId === 'legal') {
-            return !!(profile.pending_admin_case && profile.guilty_admin_details && profile.criminally_charged_details && profile.convicted_crime_details);
+            return !!(profile.pending_admin_case && profile.guilty_admin_details && profile.criminally_charged_details && profile.convicted_crime_details) && hasApplicationFiles(profile, APPLICATION_CLEARANCES);
         }
         if (tabId === 'application') {
             return true;
@@ -286,7 +291,7 @@ const OfficialProfiling = () => {
             filteredHistory.forEach(h => {
                 const title = h.position_title || h.position_name || '—';
                 const officeName = h.office || '—';
-                const dur = h.start_date && h.end_date ? calculateDuration(h.start_date, h.end_date) : { years: 0, months: 0 };
+                const dur = h.start_date ? calculateDuration(h.start_date, h.end_date) : { years: 0, months: 0 };
                 histRows.push([
                     { text: title, options: { fill: 'F8FAFC', fontSize: 10, color: '000000', bold: true } },
                     { text: officeName, options: { fill: 'F8FAFC', fontSize: 10, color: '000000' } },
@@ -299,7 +304,7 @@ const OfficialProfiling = () => {
                         if (oic.oic_position_name || oic.oic_office) {
                             const oicTitle = `   └─ OIC: ${oic.oic_position_name || 'OIC Position'}`;
                             const oicOffice = oic.oic_office || '—';
-                            const oicDur = oic.oic_start_date && oic.oic_end_date ? calculateDuration(oic.oic_start_date, oic.oic_end_date) : { years: 0, months: 0 };
+                            const oicDur = oic.oic_start_date ? calculateDuration(oic.oic_start_date, oic.oic_end_date) : { years: 0, months: 0 };
                             histRows.push([
                                 { text: oicTitle, options: { fill: 'FEF3C7', fontSize: 9, color: '08315F' } },
                                 { text: oicOffice, options: { fill: 'FEF3C7', fontSize: 9, color: '334155' } },
@@ -565,15 +570,26 @@ const OfficialProfiling = () => {
     // Removed reactive degree year clearing because it prevents typing (e.g. typing "20" evaluates to 20 < 2010 and gets cleared).
     // Validation is already properly handled by `validateProfile` on save.
 
+    // A later background reload that fails must not replace a profile that is already open.
+    const showLoadError = () => setStatus(current => current === 'found' ? current : 'error');
+
     const lookupByEmail = async (email) => {
         if (!email) { setStatus('not-found'); return; }
         try {
-            const res = await fetch(apiUrl(`/api/third-level/official-profiling/by-email?email=${encodeURIComponent(email)}`), {
+            const res = await fetch(apiUrl(`/api/third-level/official-profiling/by-email?email=${encodeURIComponent(email)}${urlTloid ? `&tloid=${encodeURIComponent(urlTloid)}` : ''}`), {
                 headers: { 'Authorization': `Bearer ${token || localStorage.getItem('token')}` }
             });
+            // A server error is not "no record": stop here so it never creates a new one.
+            if (!res.ok) throw new Error(`Profile lookup returned status ${res.status}`);
             const data = await res.json();
             if (data.success && data.data) {
                 const d = data.data;
+                const sharedRecords = data.records || [];
+                setRecords(sharedRecords);
+                if (sharedRecords.length > 1 && !sharedRecords.some(r => r.TLOid === urlTloid)) {
+                    setStatus('choose');
+                    return;
+                }
                 setTlid(d.TLOid || d.app_TLOid);
                 setApplicationId(d.application_id || null);
                 setApplicationStatus(data.source === 'masterlist' ? null : d.application_status);
@@ -789,6 +805,10 @@ const OfficialProfiling = () => {
                     profile_word_binary_id: d.profile_word_binary_id || null,
                     profile_ppt_binary_id: d.profile_ppt_binary_id || null,
                     service_records_binary_id: d.service_records_binary_id || null,
+                    is_applying_for_position: Boolean(d.is_applying_for_position),
+                    wes_binary_id: d.wes_binary_id || null,
+                    cv_binary_id: d.cv_binary_id || null,
+                    deped_clearance_binary_id: d.deped_clearance_binary_id || null,
                     sandiganbayan_clearance_binary_id: d.sandiganbayan_clearance_binary_id || null,
                     nbi_clearance_binary_id: d.nbi_clearance_binary_id || null,
                     csc_clearance_binary_id: d.csc_clearance_binary_id || null,
@@ -878,7 +898,7 @@ const OfficialProfiling = () => {
                     resolvedTrainings = d.relevant_trainings || [];
                 }
 
-                setPrevPositions(resolvedPrevPositions);
+                setPrevPositions(markPresentPositions(resolvedPrevPositions));
                 setTrainings(resolvedTrainings);
 
                 if (d.dpa_consented_at) {
@@ -889,15 +909,16 @@ const OfficialProfiling = () => {
 
                 setStatus('found');
             } else {
-                if (user?.email) {
+                // Only start a new record for the signed-in person, not when viewing someone else's email.
+                if (user?.email && user.email.toLowerCase() === email.toLowerCase()) {
                     handleInitializeRecord();
                 } else {
-                    setStatus('error');
+                    setStatus('not-found');
                 }
             }
         } catch (err) {
             console.error("Lookup Error:", err);
-            setStatus('error');
+            showLoadError();
         }
     };
 
@@ -931,12 +952,11 @@ const OfficialProfiling = () => {
             }
 
             const data = await res.json();
-            if (data.success) {
-                lookupByEmail(user.email);
-            }
+            if (!data.success) throw new Error('Initialization failed.');
+            lookupByEmail(user.email);
         } catch (err) {
             console.error("Initialization Error:", err);
-            Swal.fire('Notice', 'Initialization failed: ' + err.message, 'info');
+            showLoadError();
         } finally {
             setSaving(false);
         }
@@ -945,7 +965,7 @@ const OfficialProfiling = () => {
     const setP = (field, value) => {
         const skipFields = new Set([
             'email', 'alt_email_1', 'alt_email_2', 'suffix',
-            'photo_binary_id', 'pds_binary_id', 'profile_word_binary_id', 'profile_ppt_binary_id', 'service_records_binary_id',
+            'photo_binary_id', 'pds_binary_id', 'wes_binary_id', 'cv_binary_id', 'deped_clearance_binary_id', 'profile_word_binary_id', 'profile_ppt_binary_id', 'service_records_binary_id',
             'sandiganbayan_clearance_binary_id', 'nbi_clearance_binary_id', 'csc_clearance_binary_id', 'ombudsman_clearance_binary_id', 'executive_summary_binary_id',
             'target_TLOid', 'application_status', 'profiling_status', 'is_oic',
             'pending_admin_case', 'guilty_admin_details', 'criminally_charged_details', 'convicted_crime_details', 'ces_stage', 'gender', 'civil_status', 'employment_status'
@@ -1205,7 +1225,7 @@ const OfficialProfiling = () => {
                         oic: Boolean(rec.oic ?? false),
                         is_oic: Boolean(rec.oic ?? false)
                     }));
-                    setPrevPositions(mapped);
+                    setPrevPositions(markPresentPositions(mapped));
                 }
                 if (TLOid) {
                     fetchHistory(TLOid);
@@ -1464,6 +1484,9 @@ const OfficialProfiling = () => {
                 const docMap = {
                     'photo': 'photo_binary_id',
                     'pds': 'pds_binary_id',
+                    'wes': 'wes_binary_id',
+                    'cv': 'cv_binary_id',
+                    'deped_clearance': 'deped_clearance_binary_id',
                     'profile_word': 'profile_word_binary_id',
                     'profile_ppt': 'profile_ppt_binary_id',
                     'service_records': 'service_records_binary_id',
@@ -1487,8 +1510,37 @@ const OfficialProfiling = () => {
         }
     };
 
-    const handleViewDocument = (binaryId) => {
-        window.open(apiUrl(`/api/binary/${binaryId}`), '_blank');
+    const handleViewDocument = (binaryId, label = 'Document Preview') => {
+        if (!binaryId) return;
+        setPreviewDoc({
+            url: apiUrl(`/api/binary/${binaryId}`),
+            title: label,
+        });
+    };
+
+    // The chosen record is kept in the address (?tloid=), so saving and refreshing stay on it.
+    const openRecord = (tloid) => {
+        const params = new URLSearchParams(searchParams);
+        if (tloid) params.set('tloid', tloid);
+        else params.delete('tloid');
+        navigate(`?${params.toString()}`, { replace: true });
+    };
+
+    const handleSwitchRecord = async () => {
+        if (isEditing) {
+            const { isConfirmed } = await Swal.fire({
+                title: 'Switch record?',
+                text: 'Changes you have not saved on this record will be lost.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: 'var(--color-brand-800)',
+                cancelButtonColor: 'var(--color-secondary)',
+                confirmButtonText: 'Switch record',
+                cancelButtonText: 'Stay here'
+            });
+            if (!isConfirmed) return;
+        }
+        openRecord(null);
     };
 
     const handleEditToggle = () => {
@@ -1598,6 +1650,14 @@ const OfficialProfiling = () => {
     }
 
 
+    if (status === 'choose') {
+        return <RecordChooser records={records} onSelect={openRecord} onBack={() => navigate(-1)} />;
+    }
+
+    if (status === 'error' || status === 'not-found') {
+        return <LoadProblem notFound={status === 'not-found'} onBack={() => navigate(-1)} onRetry={() => window.location.reload()} />;
+    }
+
     // ── MAIN PROFILING FORM ──
     return (
         <PageTransition>
@@ -1608,7 +1668,7 @@ const OfficialProfiling = () => {
                 <MobileDrawer completeness={completeness} dataSource={dataSource} isMobileMenuOpen={isMobileMenuOpen} isTabCompleted={isTabCompleted} setIsMobileMenuOpen={setIsMobileMenuOpen} setTab={setTab} tab={tab} />
 
                 {/* ── Unified Premium Header Banner ── */}
-                <HeaderBanner TLOid={TLOid} applicationId={applicationId} applicationStatus={applicationStatus} completeness={completeness} fullName={fullName} handleEditToggle={handleEditToggle} isEditing={isEditing} isTlo={isTlo} logout={logout} navigate={navigate} profile={profile} />
+                <HeaderBanner TLOid={TLOid} applicationId={applicationId} applicationStatus={applicationStatus} completeness={completeness} fullName={fullName} handleEditToggle={handleEditToggle} isEditing={isEditing} isTlo={isTlo} logout={logout} navigate={navigate} onSwitchRecord={records.length > 1 ? handleSwitchRecord : null} profile={profile} />
 
                 {/* ── Body Content ── */}
                 <div className="w-full flex-1 flex flex-row lg:overflow-hidden bg-transparent">
@@ -1656,7 +1716,7 @@ const OfficialProfiling = () => {
                                                 <TrainingsTab handleAddTraining={handleAddTraining} handleRemoveTraining={handleRemoveTraining} handleTrainingDateChange={handleTrainingDateChange} isEditing={isEditing} profile={profile} setTrainings={setTrainings} tab={tab} trainings={trainings} />
 
                                                 {/* ── DOCUMENTS ── */}
-                                                <DocumentsTab certified={certified} handleDownloadDocument={handleDownloadDocument} handleFileUpload={handleFileUpload} handleViewDocument={handleViewDocument} isEditing={isEditing} profile={profile} tab={tab} uploadedFileNames={uploadedFileNames} uploadingDocs={uploadingDocs} />
+                                                <DocumentsTab certified={certified} setP={setP} handleDownloadDocument={handleDownloadDocument} handleFileUpload={handleFileUpload} handleViewDocument={handleViewDocument} isEditing={isEditing} profile={profile} tab={tab} uploadedFileNames={uploadedFileNames} uploadingDocs={uploadingDocs} />
 
                                                 {/* ── LEGAL ── */}
                                                 <LegalTab handleDownloadDocument={handleDownloadDocument} handleFileUpload={handleFileUpload} handleViewDocument={handleViewDocument} isEditing={isEditing} profile={profile} setP={setP} tab={tab} uploadedFileNames={uploadedFileNames} uploadingDocs={uploadingDocs} />
@@ -1717,6 +1777,8 @@ const OfficialProfiling = () => {
                         {/* Location Unlock Confirmation Modal */}
                         <LocationUnlockModal profile={profile} setIsLocationLocked={setIsLocationLocked} setShowLocationUnlockModal={setShowLocationUnlockModal} showLocationUnlockModal={showLocationUnlockModal} />
 
+                        <DocumentPreviewModal preview={previewDoc} onClose={() => setPreviewDoc(null)} />
+
                         {/* Removed Global Export Modal because it was moved into Summary Tab as an inline popover */}
                     </div>
                 </div>
@@ -1725,4 +1787,10 @@ const OfficialProfiling = () => {
     );
 };
 
-export default OfficialProfiling;
+// Opening another record starts the page fresh, so nothing carries over from the previous one.
+const OfficialProfilingPage = () => {
+    const [searchParams] = useSearchParams();
+    return <OfficialProfiling key={searchParams.get('tloid') || 'default'} />;
+};
+
+export default OfficialProfilingPage;

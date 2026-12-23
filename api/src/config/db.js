@@ -5,6 +5,10 @@ import { instrumentPool } from '../devtools/pg-pool-instrument.ts';
 
 dotenv.config({ path: resolveEnvPath() });
 
+// Return DATE columns as 'YYYY-MM-DD'. By default pg builds a Date at local midnight, which becomes the
+// previous day once sent as UTC JSON from a Philippine-time server, and each profile save stored that day.
+pg.types.setTypeParser(pg.types.builtins.DATE, value => value);
+
 const pool = new pg.Pool(process.env.DATABASE_URL ? {
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_URL.includes('azure') ? { rejectUnauthorized: false } : false,
@@ -24,8 +28,69 @@ const pool = new pg.Pool(process.env.DATABASE_URL ? {
 
 instrumentPool(pool);
 
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+
+/**
+ * Returns sanitized, credential-free database connection metadata for startup logs.
+ * @param {Record<string, string | undefined>} [env]
+ */
+export const getDatabaseConnectionSummary = (env = process.env) => {
+  if (env.DATABASE_URL) {
+    try {
+      const u = new URL(env.DATABASE_URL);
+      const host = u.hostname || 'localhost';
+      const port = String(u.port || 5432);
+      const database = u.pathname.replace(/^\//, '') || 'postgres';
+      const locality = LOCAL_HOSTS.has(host.toLowerCase()) || host.startsWith('/') ? 'LOCAL' : 'REMOTE';
+      const sslMode = u.searchParams.get('sslmode')?.toLowerCase();
+      const sslEnabled =
+        host.toLowerCase().includes('azure') ||
+        ['require', 'verify-ca', 'verify-full'].includes(sslMode) ||
+        env.DB_SSL === 'true';
+      const ssl = sslEnabled ? 'ON' : 'OFF';
+      return {
+        database,
+        host,
+        port,
+        locality,
+        source: 'DATABASE_URL',
+        ssl,
+        formatted: `${database} @ ${host}:${port} [${locality}] (SSL: ${ssl}, via DATABASE_URL)`,
+      };
+    } catch {
+      return {
+        database: 'unknown',
+        host: 'unknown',
+        port: '5432',
+        locality: 'UNKNOWN',
+        source: 'DATABASE_URL',
+        ssl: 'UNKNOWN',
+        formatted: 'DATABASE_URL (unparseable)',
+      };
+    }
+  }
+
+  const host = env.DB_HOST || env.PGHOST || 'localhost';
+  const port = String(env.DB_PORT || env.PGPORT || 5432);
+  const database = env.DB_NAME || env.PGDATABASE || 'insighted_standalone';
+  const source = env.DB_HOST || env.DB_NAME || env.DB_PORT ? 'DB_*' : env.PGHOST || env.PGDATABASE || env.PGPORT ? 'PG*' : 'default';
+  const locality = LOCAL_HOSTS.has(host.toLowerCase()) || host.startsWith('/') ? 'LOCAL' : 'REMOTE';
+  const ssl = env.DB_SSL === 'true' || host.toLowerCase().includes('azure') ? 'ON' : 'OFF';
+
+  return {
+    database,
+    host,
+    port,
+    locality,
+    source,
+    ssl,
+    formatted: `${database} @ ${host}:${port} [${locality}] (SSL: ${ssl}, via ${source})`,
+  };
+};
+
 pool.on('connect', () => {
-  console.log('[Database] Connection established successfully.');
+  const summary = getDatabaseConnectionSummary();
+  console.log(`[Database] Connection established successfully -> ${summary.formatted}`);
 });
 
 pool.on('error', (err) => {
@@ -236,6 +301,14 @@ export const initDB = async () => {
       (process.env.APP_AUTH_CODE || 'mXqWpLsKdJfN').toUpperCase().trim(),
       'Third Level Applicant'
     ]);
+    // Once a private Central Office code is set, it is the only one that works; older codes were public or guessable.
+    if (process.env.CO_AUTH_CODE) {
+      await pool.query(
+        `UPDATE authorization_codes SET is_active = FALSE, updated_at = NOW()
+         WHERE role IN ('Central Office', 'CO_PD') AND is_active = TRUE AND code <> $1`,
+        [process.env.CO_AUTH_CODE.toUpperCase().trim()]
+      );
+    }
     console.log('[Database] Schema verified.');
   } catch (err) {
     console.warn('[Database] Initialization warning:', err.message);

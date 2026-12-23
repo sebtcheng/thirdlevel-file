@@ -1,5 +1,5 @@
 import React from 'react';
-import logo from '../assets/modern_logo.png';
+import logo from '../assets/timon_logo.jpg';
 
 const LoadingScreen = () => {
     return (

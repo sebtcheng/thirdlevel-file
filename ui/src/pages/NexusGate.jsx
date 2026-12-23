@@ -9,6 +9,7 @@ import PageTransition from '../components/PageTransition';
 import './NexusGate.css';
 import modernLogo from '../assets/modern_logo.png';
 import depedLogo from '../assets/DepED-Logo.png';
+import timonLogo from '../assets/timon_logo.jpg';
 import buildingBg from '../assets/deped_building_bg.png';
 // import buildingBg from '../assets/deped_building_bg.jpeg';
 
@@ -74,8 +75,8 @@ const NexusGate = () => {
     const handleLockedVacanciesClick = (e) => {
         e.stopPropagation();
         Swal.fire({
-            title: 'Vacancies Portal Locked',
-            text: 'The Vacancies module is currently locked and unavailable for public applications. Access is restricted to active hiring cycles.',
+            title: 'Application Portal Locked',
+            text: 'The Application Portal is currently closed. Please check back during the next application period.',
             icon: 'warning',
             confirmButtonText: 'Understood',
             confirmButtonColor: 'var(--color-brand-800)',
@@ -141,6 +142,10 @@ const NexusGate = () => {
 
                     <div className="nexus-logo-box">
                         <img src={modernLogo} alt="InsightED Logo" className="nexus-logo-img" />
+                    </div>
+
+                    <div className="nexus-logo-box">
+                        <img src={timonLogo} alt="TIMON Logo" className="nexus-logo-img" />
                     </div>
                 </div>
 
@@ -310,7 +315,7 @@ const NexusGate = () => {
                     </div>
                 </motion.div>
 
-                {/* ── CARD 2: VACANCIES ── */}
+                {/* ── CARD 2: APPLICATION PORTAL ── */}
                 <motion.div
                     variants={direction === 'right' ? itemRight : itemLeft}
                     whileHover={{ y: -4, transition: { duration: 0.2 } }}
@@ -361,10 +366,10 @@ const NexusGate = () => {
 
                     <div className="nexus-card-body">
                         <span className="nexus-role-tag text-brand-700">RECRUITMENT</span>
-                        <h2 className="nexus-card-title">Vacancies</h2>
-                        <span className="nexus-sub-tag text-brand-700">OPEN POSITIONS & OPPORTUNITIES</span>
+                        <h2 className="nexus-card-title">Application Portal</h2>
+                        <span className="nexus-sub-tag text-brand-700">APPLY FOR THIRD LEVEL POSITIONS</span>
                         <p className="nexus-card-desc mt-1">
-                            Explore official Third Level executive position vacancies, qualification standards, application requirements, and recruitment announcements across the Department.
+                            Submit your application for Third Level positions, upload the required documents, and view your submitted applications. Applications are screened and approved by the National Search Committee - Screening Committee (NSCSC).
                         </p>
                     </div>
 

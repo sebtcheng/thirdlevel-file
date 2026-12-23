@@ -1,5 +1,11 @@
 import React from 'react';
 
+const SEGMENT_DEFS = [
+  { key: 'regular', label: 'Regular', color: 'var(--color-success-700)' },
+  { key: 'oic', label: 'OIC', color: 'var(--color-gold)' },
+  { key: 'vacant', label: 'Vacant', color: 'var(--color-danger-700)' }
+];
+
 const DrilldownChart = ({
   groupKey,
   groups,
@@ -18,53 +24,48 @@ const DrilldownChart = ({
   }
 
   if (viewType === 'stacked') {
-    return (
-      <div style={{ display: 'grid', gap: '6px' }}>
-        {groupNames.map((gName) => {
-          const g = groups[gName];
-          const trackW = (g.total / maxTotal) * 100;
-          const regW = (g.regular / g.total) * trackW;
-          const oicW = (g.oic / g.total) * trackW;
-          const vacW = (g.vacant / g.total) * trackW;
+    // Largest groups first; ties keep alphabetical order.
+    const data = groupNames
+      .map((gName) => ({ name: gName, ...groups[gName] }))
+      .sort((a, b) => b.total - a.total);
+    const scaleMax = Math.max(maxTotal || 0, data[0]?.total || 1, 1);
 
-          return (
-            <div
-              key={gName}
-              className="mdb-bar-row"
-              onClick={() => onRowDrill(gName)}
-              title={`Click to drill down into ${gName}`}
-            >
-              <div className="mdb-bar-row-label">{gName}</div>
-              <div className="mdb-bar-track">
-                {regW > 0 && (
-                  <div
-                    className="mdb-bar-segment"
-                    style={{ width: `${regW}%`, background: 'var(--mdb-green)', color: 'white' }}
-                  >
-                    {regW >= 7 ? g.regular : ''}
-                  </div>
-                )}
-                {oicW > 0 && (
-                  <div
-                    className="mdb-bar-segment"
-                    style={{ width: `${oicW}%`, background: 'var(--mdb-gold)', color: 'var(--mdb-navy)' }}
-                  >
-                    {oicW >= 7 ? g.oic : ''}
-                  </div>
-                )}
-                {vacW > 0 && (
-                  <div
-                    className="mdb-bar-segment"
-                    style={{ width: `${vacW}%`, background: 'var(--mdb-red)', color: 'white' }}
-                  >
-                    {vacW >= 7 ? g.vacant : ''}
-                  </div>
-                )}
-              </div>
-              <div className="mdb-bar-row-total">{g.total}</div>
+    return (
+      <div className="flex flex-col gap-0.5" role="list" aria-label={`Geographic drilldown by ${groupKey}`}>
+        {data.map((row) => (
+          <button
+            key={row.name}
+            type="button"
+            onClick={() => onRowDrill(row.name)}
+            title={`${row.name}: ${row.regular} Regular, ${row.oic} OIC, ${row.vacant} Vacant (${row.total} total) — Click to drill down`}
+            className="group flex items-center gap-2.5 rounded px-1 py-[2px] text-left transition-colors hover:bg-[#EEF2F7]/70"
+          >
+            <span className="w-[112px] shrink-0 truncate text-right font-body text-[12px] leading-tight text-[#566176] group-hover:text-[#0B2A4A]">
+              {row.name}
+            </span>
+            <div className="flex flex-1 min-w-0 items-center gap-[3px]">
+              {SEGMENT_DEFS.map((seg) => {
+                const val = row[seg.key] || 0;
+                if (val <= 0) return null;
+                const widthPct = Math.max((val / scaleMax) * 86, 0);
+                return (
+                  <span
+                    key={seg.key}
+                    className="h-[7px] rounded-full shrink-0 transition-opacity group-hover:opacity-90"
+                    style={{
+                      width: `${widthPct}%`,
+                      minWidth: '6px',
+                      backgroundColor: seg.color
+                    }}
+                  />
+                );
+              })}
+              <span className="ml-1.5 shrink-0 font-ui font-bold tabular-nums text-[12px] leading-tight text-[#0B2A4A]">
+                {row.total}
+              </span>
             </div>
-          );
-        })}
+          </button>
+        ))}
       </div>
     );
   }

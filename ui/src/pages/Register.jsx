@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { User as FiUser, Envelope as FiMail, Lock as FiLock, Phone as FiPhone, CheckCircle as FiCheckCircle, ArrowRight as FiArrowRight, ArrowLeft as FiArrowLeft, Shield as FiShield, DeviceMobile as FiSmartphone } from '@phosphor-icons/react';
 import { motion, AnimatePresence } from '../utils/staticElements.jsx';
-import logo from '../assets/modern_logo.png';
+import logo from '../assets/timon_logo.png';
 import PageTransition from '../components/PageTransition';
 import LoadingScreen from '../components/LoadingScreen';
 import { apiUrl } from '../utils/api';
@@ -103,8 +103,8 @@ const Register = () => {
         if (masterlistCheckStatus === 'already_registered') {
             found.push({ id: 'register-email', message: 'This email is already registered for this portal. Please login instead.' });
         }
-        if (isCO && formData.auth_code !== 'nVxCpLrTqWmK') {
-            found.push({ id: 'register-auth-code', message: 'Invalid Authorization Code. Please ensure you have the correct code to register as an Administrator.' });
+        if (isCO && !formData.auth_code.trim()) {
+            found.push({ id: 'register-auth-code', message: 'Enter the Authorization Code to register as an Administrator.' });
         }
         setErrors(found);
         if (found.length > 0) {
@@ -136,7 +136,8 @@ const Register = () => {
                     contactNumber: formData.contactNumber,
                     role: formData.role,
                     passcode: formData.passcode,
-                    isCO
+                    isCO,
+                    ...(isCO && { authCode: formData.auth_code })
                 })
             });
             const data = await res.json().catch(() => ({}));
@@ -164,6 +165,10 @@ const Register = () => {
                 );
 
                 setTimeout(() => navigate(redirectPath, { replace: true }), 2000);
+            } else if (isCO && res.status === 403) {
+                // The server rejected the authorization code; go back to the step where it is entered.
+                setErrors([{ id: 'register-auth-code', message: data.error }]);
+                setCurrentStep(2);
             } else {
                 setError(data.error || `Registration failed (server responded ${res.status}). Please try again.`);
             }
@@ -201,8 +206,8 @@ const Register = () => {
                         {/* HEADER */}
                         <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
                             <div>
-                                <div className="w-16 h-16 bg-white/50 rounded-2xl shadow-inner flex items-center justify-center p-2 mb-6">
-                                    <img src={logo} alt="Logo" className="w-full h-full object-contain" />
+                                <div className="w-16 h-16 flex items-center justify-center p-2 mb-6">
+                                    <img src={logo} alt="TIMON Logo" className="w-full h-full object-contain" />
                                 </div>
                                 <h1 className="page-title text-4xl text-brand-800 tracking-tight leading-none uppercase">
                                     Join <span className="text-brand-700 not-italic">Registry</span>

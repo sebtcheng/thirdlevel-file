@@ -1,4 +1,4 @@
-import { validateUpperCaseNames, submitApplicationSchema } from './applicationSchemas.js';
+import { validateUpperCaseNames, validateCaseDocuments, validateBirthDate, submitApplicationSchema } from './applicationSchemas.js';
 import {
   getPoolingConfig,
   setPoolingIntakeActive,
@@ -134,6 +134,16 @@ export const submitApplication = async (req, res) => {
     const nameCheck = validateUpperCaseNames(req.body);
     if (!nameCheck.ok) {
       return res.status(400).json({ success: false, error: nameCheck.error });
+    }
+
+    const birthDateCheck = validateBirthDate(req.body);
+    if (!birthDateCheck.ok) {
+      return res.status(400).json({ success: false, error: birthDateCheck.error });
+    }
+
+    const caseDocumentsCheck = validateCaseDocuments(req.body);
+    if (!caseDocumentsCheck.ok) {
+      return res.status(400).json({ success: false, error: caseDocumentsCheck.error });
     }
 
     // 4. There must be an active application period

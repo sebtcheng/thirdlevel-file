@@ -1,6 +1,7 @@
 import fs from 'fs';
 import pool from '../../config/db.js';
 import * as officialsRepository from './repositories/officialsRepository.js';
+import { personnelNamesSchema } from './personnelSchemas.js';
 import { ensureOicColumn, getPositionTitleVariants, THIRD_LEVEL_POSITIONS, displayPositionTitle, getOptionalColumnExpression } from '../../utils/officialRules.js';
 import { executeReassignment, processScheduledVacancies } from '../official-profiling/index.js';
 
@@ -242,13 +243,19 @@ export const getOfficials = async (req, res) => {
               EXISTS (SELECT 1 FROM tlo_accomplishment_records ac WHERE ac.source_table = 'masterlist' AND ac.tlo_id = m."TLOid")
             THEN 10 ELSE 0 END) +
             (CASE WHEN 
-              m.pds_binary_id IS NOT NULL AND m.service_records_binary_id IS NOT NULL
+              m.pds_binary_id IS NOT NULL AND m.service_records_binary_id IS NOT NULL AND
+              (COALESCE(m.is_applying_for_position, false) = false OR (m.wes_binary_id IS NOT NULL AND m.cv_binary_id IS NOT NULL))
             THEN 10 ELSE 0 END) +
             (CASE WHEN 
               m.pending_admin_case IS NOT NULL AND m.pending_admin_case != '' AND (
                 (m.guilty_admin_details IS NOT NULL AND m.criminally_charged_details IS NOT NULL AND m.convicted_crime_details IS NOT NULL) OR
                 (UPPER(m.pending_admin_case) IN ('NO', 'NONE', 'N/A'))
-              )
+              ) AND
+              (COALESCE(m.is_applying_for_position, false) = false OR (
+                NULLIF(m.ombudsman_clearance_binary_id, '') IS NOT NULL AND NULLIF(m.sandiganbayan_clearance_binary_id, '') IS NOT NULL AND
+                NULLIF(m.csc_clearance_binary_id, '') IS NOT NULL AND NULLIF(m.nbi_clearance_binary_id, '') IS NOT NULL AND
+                m.deped_clearance_binary_id IS NOT NULL
+              ))
             THEN 10 ELSE 0 END) +
             (CASE WHEN 
               m.dpa_consented_at IS NOT NULL
@@ -478,6 +485,9 @@ export const createUnassignedPersonnel = async (req, res) => {
   const { first_name, last_name, email, employee_number } = req.body;
   if (!email || !first_name || !last_name) return res.json({ success: false, error: 'Missing required fields' });
 
+  const names = personnelNamesSchema.safeParse(req.body ?? {});
+  if (!names.success) return res.json({ success: false, error: names.error.issues[0].message });
+
   const client = await pool.connect();
   try {
     const masterCheck = await client.query('SELECT 1 FROM third_level_official_masterlist WHERE LOWER(email) = LOWER($1)', [email]);
@@ -549,6 +559,9 @@ export const registerPersonnel = async (req, res) => {
   } = req.body;
 
   if (!email || !first_name || !last_name) return res.json({ success: false, error: 'Missing required fields' });
+
+  const names = personnelNamesSchema.safeParse(req.body ?? {});
+  if (!names.success) return res.json({ success: false, error: names.error.issues[0].message });
 
   const client = await pool.connect();
   try {

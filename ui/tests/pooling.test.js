@@ -5,9 +5,35 @@ import {
   CES_STAGES,
   DESIGNATION_PRESETS,
   REQUIRED_DOCUMENTS,
+  getMaxFileMb,
   isDocumentComplete,
+  isCardComplete,
+  CASE_DOCUMENTS,
+  STATUTORY_KEYS,
+  getStatutoryAnswer,
+  hasStatutoryYes,
   formatContactNumber
 } from '../src/components/all-vacancies/constants.js';
+
+describe('Statutory disclosure case documents', () => {
+  it('are needed when any one disclosure is Yes, and not when all are No', () => {
+    const allNo = Object.fromEntries(STATUTORY_KEYS.map(key => [key, 'No']));
+    expect(hasStatutoryYes(allNo)).toBe(false);
+    expect(hasStatutoryYes(undefined)).toBe(false);
+    STATUTORY_KEYS.forEach(key => expect(hasStatutoryYes({ ...allNo, [key]: 'Yes' })).toBe(true));
+  });
+
+  it('are complete once at least one file is attached', () => {
+    expect(isDocumentComplete(CASE_DOCUMENTS, null)).toBe(false);
+    expect(isDocumentComplete(CASE_DOCUMENTS, [{ file_name: 'case.pdf' }])).toBe(true);
+  });
+
+  it('reads the answers admins see from where the form saves them, with the older top-level fallback', () => {
+    expect(getStatutoryAnswer({ statutory_declarations: { pending_admin_case: 'Yes' } }, 'pending_admin_case')).toBe('Yes');
+    expect(getStatutoryAnswer({ pending_admin_case: 'Yes' }, 'pending_admin_case')).toBe('Yes');
+    expect(getStatutoryAnswer(null, 'pending_admin_case')).toBeUndefined();
+  });
+});
 
 describe('Applicant Pooling UI definitions', () => {
   const ALLOWED_POSITIONS = ['RD', 'ARD', 'SDS', 'ASDS'];
@@ -94,7 +120,7 @@ describe('Applicant Pooling UI definitions', () => {
     expect(overallAverage.toFixed(2)).toBe('86.70');
   });
 
-  it('validates verbatim DepEd executive application constants and 12 required documents', () => {
+  it('validates verbatim DepEd executive application constants and 13 required documents', () => {
     // 4 executive positions
     expect(EXECUTIVE_POSITIONS).toHaveLength(4);
     expect(EXECUTIVE_POSITIONS.map(p => p.code)).toEqual(['RD', 'ARD', 'SDS', 'ASDS']);
@@ -106,18 +132,22 @@ describe('Applicant Pooling UI definitions', () => {
     expect(DEPED_REGIONS).toContain('Central Office');
     expect(DEPED_REGIONS).toContain('BARMM');
 
-    // 7 CES stages
-    expect(CES_STAGES).toHaveLength(7);
-    expect(CES_STAGES[0]).toBe('Appointed to a CESO Rank');
-    expect(CES_STAGES[6]).toBe('None');
+    // 10 CES stages, starting with the four CESO ranks
+    expect(CES_STAGES).toHaveLength(10);
+    expect(CES_STAGES.slice(0, 4)).toEqual(['VI', 'V', 'IV', 'III'].map(rank => `Appointed to CESO Rank ${rank}`));
+    expect(CES_STAGES[9]).toBe('None');
+
+    // Only these two documents accept files above 10 MB
+    expect(REQUIRED_DOCUMENTS.filter(d => getMaxFileMb(d) !== 10).map(d => [d.key, getMaxFileMb(d)]))
+      .toEqual([['outstanding_accomplishments', 100], ['innovations', 100]]);
 
     // 4 designation presets
     expect(DESIGNATION_PRESETS).toHaveLength(4);
     expect(DESIGNATION_PRESETS[2]).toBe('N/A');
     expect(DESIGNATION_PRESETS[3]).toBe('Other');
 
-    // 12 Required Documents (Item 11 requires both PDF and Word attachments)
-    expect(REQUIRED_DOCUMENTS).toHaveLength(12);
+    // 13 Required Documents (Item 11 requires both PDF and Word attachments)
+    expect(REQUIRED_DOCUMENTS).toHaveLength(13);
     expect(REQUIRED_DOCUMENTS[0].key).toBe('letter_of_intent');
     expect(REQUIRED_DOCUMENTS[1].key).toBe('pds');
     expect(REQUIRED_DOCUMENTS[9].key).toBe('id_picture');
@@ -126,7 +156,7 @@ describe('Applicant Pooling UI definitions', () => {
     expect(REQUIRED_DOCUMENTS[10].multiple).toBe(true);
     expect(REQUIRED_DOCUMENTS[10].isPdf).toBe(true);
     expect(REQUIRED_DOCUMENTS[10].isWord).toBe(true);
-    expect(REQUIRED_DOCUMENTS[10].templateUrl).toBe('https://tinyurl.com/3rdLevelForms');
+    expect(REQUIRED_DOCUMENTS[10].generated).toBe(true);
 
     const profileDoc = REQUIRED_DOCUMENTS[10];
     const samplePdf = { file_name: 'profile.pdf', mime_type: 'application/pdf' };
@@ -135,6 +165,23 @@ describe('Applicant Pooling UI definitions', () => {
     expect(isDocumentComplete(profileDoc, [samplePdf])).toBe(false);
     expect(isDocumentComplete(profileDoc, [sampleWord])).toBe(false);
     expect(isDocumentComplete(profileDoc, [samplePdf, sampleWord])).toBe(true);
+
+    // Item 8 has separate upload boxes; CESPES alone does not complete it, older single-key files do
+    const performanceDoc = REQUIRED_DOCUMENTS[7];
+    expect(performanceDoc.key).toBe('performance_eval');
+    expect(performanceDoc.parts.map(p => p.key)).toEqual(['ipcrf_opcrf', 'cespes', 'performance_evaluation_record']);
+    expect(isCardComplete(performanceDoc, {})).toBe(false);
+    expect(isCardComplete(performanceDoc, { cespes: [samplePdf] })).toBe(false);
+    expect(isCardComplete(performanceDoc, { ipcrf_opcrf: samplePdf })).toBe(true);
+    // Each applicant type only counts its own boxes
+    expect(isCardComplete(performanceDoc, { performance_evaluation_record: [samplePdf] })).toBe(false);
+    expect(isCardComplete(performanceDoc, { performance_evaluation_record: [samplePdf] }, true)).toBe(true);
+    expect(isCardComplete(performanceDoc, { ipcrf_opcrf: samplePdf }, true)).toBe(false);
+    expect(isCardComplete(performanceDoc, { performance_eval: samplePdf })).toBe(true);
+
+    // Item 12: Abstract of Innovations is required
+    expect(REQUIRED_DOCUMENTS[11].key).toBe('innovations');
+    expect(REQUIRED_DOCUMENTS[11].required).toBe(true);
 
     // formatContactNumber helper
     expect(formatContactNumber('09171234567')).toBe('0917-123-4567');

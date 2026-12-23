@@ -1,28 +1,27 @@
 import React from 'react';
-import { User as FiUser, CaretRight as FiChevronRight, CheckCircle as FiCheckCircle, Lock as FiLock } from '@phosphor-icons/react';
+import { CaretRight as FiChevronRight, CheckCircle as FiCheckCircle, Lock as FiLock } from '@phosphor-icons/react';
 import { TABS } from './constants';
+import timonLogo from '../../assets/timon_logo.png';
 
-const Sidebar = ({ completeness, dataSource, isTabCompleted, setTab, tab }) => {
+const Sidebar = ({ completeness, dataSource, isTabCompleted, setTab, tab, tabs = TABS, heading = 'Profile Sections' }) => {
   return (
     <>
                     <aside className="hidden lg:flex flex-col bg-transparent border-r border-slate-200/80 w-[260px] h-full shrink-0 pt-3 overflow-hidden">
                         {/* Talent Portal Branding */}
                         <div className="px-5 pb-3 border-b-2 border-slate-100">
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-brand-800/10 rounded-xl flex items-center justify-center text-brand-800">
-                                    <FiUser size={20} />
-                                </div>
+                                <img src={timonLogo} alt="TIMON Logo" className="w-10 h-10 object-contain shrink-0" />
                                 <div>
-                                    <p className="text-[16px] font-black text-brand-800 leading-tight">Talent Portal</p>
+                                    <p className="text-[16px] font-black text-brand-800 leading-tight">TIMON</p>
                                     <p className="text-[13px] font-medium text-slate-400">Applicant Workspace</p>
                                 </div>
                             </div>
                         </div>
                         {/* Navigation */}
                         <div className="p-3 flex-1 overflow-y-auto thin-scrollbar">
-                            <p className="px-3 py-1 text-[13px] font-bold text-slate-400 uppercase tracking-[0.2em]">Profile Sections</p>
+                            <p className="px-3 py-1 text-[13px] font-bold text-slate-400 uppercase tracking-[0.2em]">{heading}</p>
                             <div className="space-y-0.5">
-                                {TABS.filter(t => dataSource !== 'masterlist' || t.id !== 'application').map(t => {
+                                {tabs.filter(t => dataSource !== 'masterlist' || t.id !== 'application').map(t => {
                                     const isLocked = t.id === 'application' && completeness < 100;
                                     const active = tab === t.id;
                                     const completed = isTabCompleted(t.id);

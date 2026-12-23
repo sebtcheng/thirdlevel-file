@@ -71,7 +71,10 @@ export const getDivisionOptions = (regionDivisions, region) => {
 };
 
 export const CES_STAGES = [
-    'Appointed to a CESO Rank',
+    'Appointed to CESO Rank VI',
+    'Appointed to CESO Rank V',
+    'Appointed to CESO Rank IV',
+    'Appointed to CESO Rank III',
     'Conferred CES Eligibility',
     'Stage 4 (Board Interview)',
     'Stage 3 (Performance Validation)',
@@ -86,6 +89,10 @@ export const DESIGNATION_PRESETS = [
     'N/A',
     'Other'
 ];
+
+// Upload limit per file. Keep in step with api/src/features/pooling/documentUpload.js.
+export const DEFAULT_MAX_FILE_MB = 10;
+export const getMaxFileMb = (doc) => doc?.maxFileMb || DEFAULT_MAX_FILE_MB;
 
 export const REQUIRED_DOCUMENTS = [
     {
@@ -134,6 +141,7 @@ export const REQUIRED_DOCUMENTS = [
         nameKey: 'outstanding_accomplishments_filename',
         label: '5. Outstanding Accomplishments',
         instruction: 'Supported by certificates, citations, or relevant evidence (PDF only)',
+        maxFileMb: 100,
         accept: '.pdf,application/pdf',
         isPdf: true,
         required: false
@@ -163,7 +171,16 @@ export const REQUIRED_DOCUMENTS = [
         binaryKey: 'performance_eval_binary_id',
         nameKey: 'performance_eval_filename',
         label: '8. Performance Evaluation Records',
-        instruction: 'CESPES, OPCRF, or IPCRF for the last rating period (PDF only)',
+        instruction: 'Based on your Profile & Designation (PDF only)',
+        // Applicants only see the parts for their type (DepEd or external).
+        // Each part is its own upload box, saved under its own doc_type. `key` above only holds
+        // files from applications submitted before the parts existed.
+        multiple: true,
+        parts: [
+            { key: 'ipcrf_opcrf', external: false, group: 'For DepEd applicants', label: 'IPCRF/OPCRF (FY 2025)', completes: true },
+            { key: 'cespes', external: false, group: 'For DepEd applicants', label: 'CESPES (3 previous semesters), if applicable', multiple: true, maxFiles: 3 },
+            { key: 'performance_evaluation_record', external: true, group: 'For external applicants', label: 'Any performance evaluation record', multiple: true, maxFiles: 2, completes: true }
+        ].map(part => ({ ...part, parentKey: 'performance_eval', accept: '.pdf,application/pdf', isPdf: true })),
         accept: '.pdf,application/pdf',
         isPdf: true,
         required: true
@@ -172,8 +189,8 @@ export const REQUIRED_DOCUMENTS = [
         key: 'self_certification',
         binaryKey: 'self_certification_binary_id',
         nameKey: 'self_certification_filename',
-        label: '9. Self-Certification of Pending Charges',
-        instruction: 'Self-certification of pending administrative/civil/criminal charges notarized (PDF only)',
+        label: '9. Self-Certification',
+        instruction: 'Self-certification disclosing all administrative/civil/criminal charges, if there are any, together with the executive summary of pending cases, copies of complaints, counter-affidavits, and other supporting documents',
         accept: '.pdf,application/pdf',
         isPdf: true,
         required: true
@@ -182,8 +199,8 @@ export const REQUIRED_DOCUMENTS = [
         key: 'id_picture',
         binaryKey: 'id_picture_binary_id',
         nameKey: 'id_picture_filename',
-        label: '10. ID Picture (Passport size)',
-        instruction: 'Recent passport-sized colored photo with white background (JPG/PNG/WebP only)',
+        label: '10. ID Picture (2x2)',
+        instruction: 'Recent 2x2-sized colored photo with white background (JPG/PNG/WebP only)',
         accept: 'image/jpeg,image/png,image/webp',
         isImage: true,
         required: true
@@ -193,25 +210,60 @@ export const REQUIRED_DOCUMENTS = [
         binaryKey: 'applicant_profile_doc_binary_id',
         nameKey: 'applicant_profile_doc_filename',
         label: '11. Accomplished Applicant Profile',
-        instruction: 'Accomplished PDF and Word-format (.doc/.docx) templates from https://tinyurl.com/3rdLevelForms',
+        instruction: 'Filled in here using your application details. The PDF, Word and PowerPoint files are created for you.',
+        generated: true,
         accept: '.pdf,application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         isPdf: true,
         isWord: true,
         multiple: true,
-        templateUrl: 'https://tinyurl.com/3rdLevelForms',
+        required: true
+    },
+    {
+        key: 'innovations',
+        binaryKey: 'innovations_binary_id',
+        nameKey: 'innovations_filename',
+        label: '12. Abstract of Innovations',
+        instruction: 'Abstract of Innovations, project documentation, or any proof of implementation highlighting specific contribution, including narrative of its impact (PDF only)',
+        maxFileMb: 100,
+        accept: '.pdf,application/pdf',
+        isPdf: true,
         required: true
     },
     {
         key: 'other_documents',
         binaryKey: 'other_documents_binary_id',
         nameKey: 'other_documents_filename',
-        label: '12. Other Relevant Documents',
+        label: '13. Other Relevant Documents',
         instruction: 'Any other credentials, special orders, or supporting documents (PDF only)',
         accept: '.pdf,application/pdf',
         isPdf: true,
         required: false
     }
 ];
+
+// Asked for in the questionnaire when any statutory disclosure is answered "Yes".
+export const CASE_DOCUMENTS = {
+    key: 'case_documents',
+    label: 'Executive Summary of Pending Case/s, Copies of Complaints, Counter-Affidavits, and Other Supporting Documents',
+    accept: '.pdf,application/pdf',
+    isPdf: true,
+    multiple: true,
+    maxFiles: 10
+};
+
+export const STATUTORY_KEYS = [
+    'pending_admin_case',
+    'guilty_admin_details',
+    'criminally_charged_details',
+    'convicted_crime_details'
+];
+
+// The form saves the answers under statutory_declarations; some older records keep them at the top level.
+export const getStatutoryAnswer = (responses, key) =>
+    responses?.statutory_declarations?.[key] ?? responses?.[key];
+
+export const hasStatutoryYes = (answers) =>
+    STATUTORY_KEYS.some(key => String(answers?.[key] ?? '').toLowerCase() === 'yes');
 
 export const isPdfAttachment = (f) =>
     Boolean(f && (f.mime_type === 'application/pdf' || /\.pdf$/i.test(f.file_name || '')));
@@ -221,6 +273,12 @@ export const isWordAttachment = (f) =>
         f.mime_type === 'application/msword' ||
         f.mime_type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
         /\.(doc|docx)$/i.test(f.file_name || '')
+    ));
+
+export const isSlideAttachment = (f) =>
+    Boolean(f && (
+        f.mime_type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||
+        /\.pptx$/i.test(f.file_name || '')
     ));
 
 export const isDocumentComplete = (docConfig, attached) => {
@@ -234,6 +292,15 @@ export const isDocumentComplete = (docConfig, attached) => {
     }
     return Boolean(attached);
 };
+
+// The upload boxes of a card that apply to this applicant type.
+export const getDocumentParts = (doc, isExternal) =>
+    doc.parts?.filter(part => part.external === Boolean(isExternal));
+
+// Same check for a whole card: one with parts is done once its main part has a file.
+export const isCardComplete = (doc, documents, isExternal = false) =>
+    isDocumentComplete(doc, documents[doc.key])
+    || Boolean(getDocumentParts(doc, isExternal)?.some(part => part.completes && isDocumentComplete(part, documents[part.key])));
 
 export const formatContactNumber = (val) => {
     const digits = (val || '').replace(/\D/g, '').slice(0, 11);
